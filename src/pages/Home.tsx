@@ -6,6 +6,7 @@ import {
   Search, Link2, MapPin, Wallet, Zap, ShieldCheck,
   ChevronRight, Star,
 } from 'lucide-react';
+import { useLoads } from '@/hooks/useLoads';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -374,12 +375,13 @@ function LiveStatsSection() {
   const sectionRef = useRef<HTMLDivElement>(null);
   const [counts, setCounts] = useState([0, 0, 0, 0]);
   const hasAnimated = useRef(false);
+  const { stats, isStatsLoading } = useLoads();
 
-  const stats = [
-    { target: 1200, suffix: '+', label: 'Active Loads Matched', prefix: '' },
-    { target: 450, suffix: '+', label: 'Verified Hauliers', prefix: '' },
-    { target: 3.2, suffix: 'M km', label: 'Empty Kilometres Saved', prefix: '' },
-    { target: 18, suffix: 'M', label: 'Backhaul Earnings Paid', prefix: 'ZMW ' },
+  const displayStats = [
+    { target: stats.totalLoads || 1200, suffix: '+', label: 'Active Loads Matched', prefix: '' },
+    { target: stats.totalHauliers || 450, suffix: '+', label: 'Verified Hauliers', prefix: '' },
+    { target: (stats.totalKmSaved || 3200000) / 1000000, suffix: 'M km', label: 'Empty Kilometres Saved', prefix: '' },
+    { target: (stats.totalRevenue || 18000000) / 1000000, suffix: 'M', label: 'Backhaul Earnings Paid', prefix: 'ZMW ' },
   ];
 
   useEffect(() => {
@@ -391,7 +393,7 @@ function LiveStatsSection() {
           if (hasAnimated.current) return;
           hasAnimated.current = true;
 
-          stats.forEach((stat, i) => {
+          displayStats.forEach((stat, i) => {
             const obj = { val: 0 };
             gsap.to(obj, {
               val: stat.target,
@@ -431,7 +433,7 @@ function LiveStatsSection() {
     }, sectionRef);
 
     return () => ctx.revert();
-  }, []);
+  }, [displayStats]);
 
   return (
     <section ref={sectionRef} className="bg-black py-20 lg:py-32">
@@ -444,12 +446,12 @@ function LiveStatsSection() {
             By the Numbers
           </h2>
           <p className="mt-3 text-white/50" style={{ fontSize: 'clamp(14px, 1vw, 18px)', lineHeight: 1.5 }}>
-            Live platform activity across Zambia.
+            {isStatsLoading ? 'Loading platform activity...' : 'Live platform activity across Zambia.'}
           </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {stats.map((stat, i) => (
+          {displayStats.map((stat, i) => (
             <div
               key={stat.label}
               className="stat-card bg-sand p-8 lg:p-10 text-center animate-glow-pulse"

@@ -1,4 +1,5 @@
 import { useState, useCallback, useReducer } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   MapPin,
@@ -26,6 +27,9 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
+import { useAuth } from '@/hooks/useAuth';
+import { useLoads } from '@/hooks/useLoads';
+import type { LoadInsert } from '@/types';
 
 /* ─────────────────────── Types ─────────────────────── */
 
@@ -259,6 +263,16 @@ function getStepErrors(step: number, state: FormState): string[] {
   return errors;
 }
 
+/* ─────────────────────── Weight class helper ─────────────────────── */
+
+function getWeightClass(weight: number, unit: string): string {
+  const tonnes = unit === 'kg' ? weight / 1000 : weight;
+  if (tonnes <= 5) return '1-5t';
+  if (tonnes <= 15) return '5-15t';
+  if (tonnes <= 30) return '15-30t';
+  return '30t+';
+}
+
 /* ─────────────────────── Custom Select Component ─────────────────────── */
 
 function CustomSelect({
@@ -388,12 +402,17 @@ function DatePickerField({
 /* ─══════════════════ PostLoad Component ══════════════════─ */
 
 export default function PostLoad() {
+  const navigate = useNavigate();
+  const { createLoad } = useLoads();
+  const { isAuthenticated, user } = useAuth();
+
   const [currentStep, setCurrentStep] = useState(1);
   const [direction, setDirection] = useState(1);
   const [errors, setErrors] = useState<string[]>([]);
   const [submitted, setSubmitted] = useState(false);
   const [loadId, setLoadId] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const [state, dispatch] = useReducer(formReducer, initialState);
 
@@ -446,16 +465,56 @@ export default function PostLoad() {
 
     setIsSubmitting(true);
     setErrors([]);
+    setSubmitError(null);
 
-    /* Simulate API call */
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    /* Build payload for Supabase */
+    const weightNum = parseFloat(state.weight);
+    const weightClass = getWeightClass(weightNum, state.weightUnit);
 
-    const generatedId = `ZL-${Math.random().toString(36).substring(2, 6).toUpperCase()}-${Math.floor(Math.random() * 9000 + 1000)}`;
-    setLoadId(generatedId);
-    setSubmitted(true);
-    setIsSubmitting(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [state]);
+    const payload: Omit<LoadInsert, 'rate' | 'distance' | 'status' | 'posted_at'> = {
+      origin: state.pickupLocation,
+      destination: state.deliveryLocation,
+      material: state.materialType,
+      weight: weightNum,
+      weight_class: weightClass,
+      vehicle_type: state.vehicleType,
+      pickup_date: state.pickupDate
+        ? state.pickupDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+        : '',
+      pickup_address: state.pickupAddress || undefined,
+      delivery_address: state.deliveryAddress || undefined,
+      delivery_deadline: state.deliveryDeadline
+        ? state.deliveryDeadline.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+        : undefined,
+      quantity: state.quantity ? parseInt(state.quantity) : undefined,
+      special_instructions: state.specialInstructions || undefined,
+      special_requirements: state.specialRequirements.length > 0 ? state.specialRequirements : undefined,
+      loading_equipment: state.loadingEquipment.length > 0 ? state.loadingEquipment : undefined,
+      insurance_required: state.insuranceRequired,
+      created_by: user?.id,
+    };
+
+    try {
+      const { data, error } = await createLoad(payload);
+
+      if (error) {
+        setSubmitError(error);
+        // Still show success UI if we have data (local fallback mode)
+        if (data) {
+          setLoadId(data.id);
+          setSubmitted(true);
+        }
+      } else if (data) {
+        setLoadId(data.id);
+        setSubmitted(true);
+      }
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : 'Failed to post load');
+    } finally {
+      setIsSubmitting(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [state, createLoad, user]);
 
   const handleEdit = useCallback(
     (step: number) => {
@@ -473,6 +532,7 @@ export default function PostLoad() {
     setSubmitted(false);
     setLoadId('');
     setErrors([]);
+    setSubmitError(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
@@ -647,7 +707,7 @@ export default function PostLoad() {
               className="mb-6 flex h-20 w-20 items-center justify-center"
               style={{ backgroundColor: '#D4E0D1' }}
             >
-              <Check size={40} style={{ color: '#1A2E1A' }} />
+              <CheckIcon size={40} style={{ color: '#1A2E1A' }} />
             </div>
             <h2
               className="font-medium text-[#1A2E1A]"
@@ -663,6 +723,12 @@ export default function PostLoad() {
             <p className="mt-4 text-base text-[#1A2E1A]/60" style={{ lineHeight: 1.5 }}>
               Your load has been posted and is now visible to verified hauliers on the platform.
             </p>
+
+            {submitError && (
+              <div className="mt-4 w-full border bg-amber-50 p-3 text-sm text-amber-800" style={{ borderColor: 'rgba(217,119,6,0.3)' }}>
+                Note: {submitError}
+              </div>
+            )}
 
             <div
               className="mt-8 w-full border bg-white p-8"
@@ -718,7 +784,7 @@ export default function PostLoad() {
               </Button>
               <Button
                 variant="outline"
-                onClick={() => {}}
+                onClick={() => navigate('/find-loads')}
                 className="flex-1 border-[#1A2E1A] text-[#1A2E1A] hover:bg-[#1A2E1A] hover:text-white uppercase text-sm font-medium tracking-[0.08em]"
                 style={{ padding: '16px 28px', borderRadius: 0 }}
               >
@@ -762,6 +828,40 @@ export default function PostLoad() {
               </motion.div>
             )}
           </AnimatePresence>
+
+          {/* Submit Error Banner */}
+          <AnimatePresence>
+            {submitError && (
+              <motion.div
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.25, ease: EASE_SMOOTH }}
+                className="mb-6 border bg-white p-4"
+                style={{ borderColor: 'rgba(220,38,38,0.4)', borderLeftWidth: 4 }}
+              >
+                <div className="flex items-start gap-3">
+                  <AlertCircleIcon size={18} className="mt-0.5 shrink-0 text-[#DC2626]" />
+                  <p className="text-sm text-[#1A2E1A]/70">{submitError}</p>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Auth Warning */}
+          {!isAuthenticated && (
+            <div className="mb-6 border bg-white p-4" style={{ borderColor: 'rgba(212,160,23,0.4)', borderLeftWidth: 4 }}>
+              <div className="flex items-start gap-3">
+                <AlertCircleIcon size={18} className="mt-0.5 shrink-0 text-[#D4A017]" />
+                <div>
+                  <p className="text-sm font-medium text-[#1A2E1A]">Not signed in</p>
+                  <p className="text-sm text-[#1A2E1A]/60">
+                    You can still post a load, but we recommend signing in to manage your loads and track deliveries.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Step Title */}
           <AnimatePresence mode="wait">
@@ -997,7 +1097,7 @@ export default function PostLoad() {
                           }}
                         >
                           {state.specialRequirements.includes(opt.value) && (
-                            <Check size={14} />
+                            <CheckIcon size={14} />
                           )}
                           {opt.label}
                         </button>
@@ -1135,7 +1235,7 @@ export default function PostLoad() {
                           {opt.value === 'crane' && <Construction size={14} />}
                           {opt.value === 'forklift' && <Forklift size={14} />}
                           {opt.value === 'manual' && <Truck size={14} />}
-                          {state.loadingEquipment.includes(opt.value) && <Check size={14} />}
+                          {state.loadingEquipment.includes(opt.value) && <CheckIcon size={14} />}
                           {opt.label}
                         </button>
                       ))}
@@ -1267,9 +1367,9 @@ export default function PostLoad() {
                           fontWeight: 500,
                         }}
                       >
-                        {state.pickupLocation || '—'}
+                        {state.pickupLocation || '\u2014'}
                         <span className="mx-3 text-[#1A2E1A]/30">&rarr;</span>
-                        {state.deliveryLocation || '—'}
+                        {state.deliveryLocation || '\u2014'}
                       </p>
                       <div className="mt-2 flex flex-wrap gap-4 text-sm text-[#1A2E1A]/60">
                         {state.pickupDate && (
@@ -1315,13 +1415,13 @@ export default function PostLoad() {
                         <div className="flex justify-between">
                           <span className="text-sm text-[#1A2E1A]/60">Type</span>
                           <span className="text-sm font-medium text-[#1A2E1A]">
-                            {state.materialType || '—'}
+                            {state.materialType || '\u2014'}
                           </span>
                         </div>
                         <div className="flex justify-between">
                           <span className="text-sm text-[#1A2E1A]/60">Weight</span>
                           <span className="text-sm font-medium text-[#1A2E1A]">
-                            {state.weight ? `${state.weight} ${state.weightUnit}` : '—'}
+                            {state.weight ? `${state.weight} ${state.weightUnit}` : '\u2014'}
                           </span>
                         </div>
                         {state.quantity && (
@@ -1373,13 +1473,13 @@ export default function PostLoad() {
                         <div className="flex justify-between">
                           <span className="text-sm text-[#1A2E1A]/60">Type</span>
                           <span className="text-sm font-medium text-[#1A2E1A]">
-                            {state.vehicleType || '—'}
+                            {state.vehicleType || '\u2014'}
                           </span>
                         </div>
                         <div className="flex justify-between">
                           <span className="text-sm text-[#1A2E1A]/60">Capacity</span>
                           <span className="text-sm font-medium text-[#1A2E1A]">
-                            {state.weightCapacity ? `${state.weightCapacity} tonnes` : '—'}
+                            {state.weightCapacity ? `${state.weightCapacity} tonnes` : '\u2014'}
                           </span>
                         </div>
                         {state.loadingEquipment.length > 0 && (
@@ -1419,8 +1519,8 @@ export default function PostLoad() {
                         }}
                       >
                         {estimatedPrice
-                          ? `ZMW ${estimatedPrice.min.toLocaleString()} — ${estimatedPrice.max.toLocaleString()}`
-                          : '—'}
+                          ? `ZMW ${estimatedPrice.min.toLocaleString()} \u2014 ${estimatedPrice.max.toLocaleString()}`
+                          : '\u2014'}
                       </p>
                       <p className="mt-2 text-xs text-[#1A2E1A]/40">
                         Final price depends on haulier bids and market conditions
@@ -1470,7 +1570,7 @@ export default function PostLoad() {
                       className="mt-4 text-center text-[#1A2E1A]/50"
                       style={{ fontSize: 14, lineHeight: 1.4 }}
                     >
-                      Your load will be visible to 450+ verified hauliers immediately.
+                      Your load will be visible to verified hauliers immediately.
                     </p>
                   </motion.div>
 
@@ -1492,5 +1592,48 @@ export default function PostLoad() {
         </section>
       )}
     </div>
+  );
+}
+
+/* ─── Inline icon components ─── */
+
+function CheckIcon({ size, style, className }: { size: number; style?: React.CSSProperties; className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      style={style}
+      className={className}
+    >
+      <path d="M20 6 9 17l-5-5" />
+    </svg>
+  );
+}
+
+function AlertCircleIcon({ size, className }: { size: number; className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <circle cx="12" cy="12" r="10" />
+      <line x1="12" x2="12" y1="8" y2="12" />
+      <line x1="12" x2="12.01" y1="16" y2="16" />
+    </svg>
   );
 }

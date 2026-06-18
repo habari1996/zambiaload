@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   MapPin,
@@ -16,53 +17,18 @@ import {
   TrendingUp,
   Navigation,
   Bell,
+  Loader2,
+  Eye,
 } from 'lucide-react';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useLoads } from '@/hooks/useLoads';
+import { useAuth } from '@/hooks/useAuth';
+import type { Load } from '@/types';
 
 /* ------------------------------------------------------------------ */
-/*  DATA                                                               */
+/*  CONSTANTS                                                          */
 /* ------------------------------------------------------------------ */
-
-interface Load {
-  id: string;
-  origin: string;
-  destination: string;
-  distance: number;
-  material: string;
-  weight: number;
-  weightClass: string;
-  vehicleType: string;
-  rate: number;
-  pickupDate: string;
-  postedAt: string;
-  status: 'Open' | 'Urgent' | 'Featured';
-}
-
-const LOADS_DATA: Load[] = [
-  { id: '1', origin: 'Lusaka', destination: 'Ndola', distance: 325, material: 'Cement', weight: 30, weightClass: '15-30t', vehicleType: 'Flatbed', rate: 4500, pickupDate: 'Today, 14:00', postedAt: '2 hours ago', status: 'Open' },
-  { id: '2', origin: 'Kitwe', destination: 'Lusaka', distance: 288, material: 'Building Materials', weight: 15, weightClass: '5-15t', vehicleType: 'Box Truck', rate: 3800, pickupDate: 'Tomorrow, 08:00', postedAt: '4 hours ago', status: 'Open' },
-  { id: '3', origin: 'Ndola', destination: 'Livingstone', distance: 580, material: 'General Freight', weight: 25, weightClass: '15-30t', vehicleType: 'Flatbed', rate: 6200, pickupDate: '2 days', postedAt: '1 hour ago', status: 'Featured' },
-  { id: '4', origin: 'Lusaka', destination: 'Chipata', distance: 564, material: 'Agriculture Supplies', weight: 10, weightClass: '5-15t', vehicleType: 'Box Truck', rate: 5800, pickupDate: 'Today, 16:00', postedAt: '30 mins ago', status: 'Open' },
-  { id: '5', origin: 'Solwezi', destination: 'Lusaka', distance: 650, material: 'Copper Ore', weight: 20, weightClass: '15-30t', vehicleType: 'Flatbed', rate: 5500, pickupDate: 'Tomorrow', postedAt: '3 hours ago', status: 'Urgent' },
-  { id: '6', origin: 'Kabwe', destination: 'Ndola', distance: 145, material: 'Hardware Goods', weight: 5, weightClass: '1-5t', vehicleType: 'Dropside', rate: 1800, pickupDate: 'Today', postedAt: '5 hours ago', status: 'Open' },
-  { id: '7', origin: 'Livingstone', destination: 'Lusaka', distance: 480, material: 'Maize', weight: 28, weightClass: '15-30t', vehicleType: 'Flatbed', rate: 5400, pickupDate: '3 days', postedAt: '6 hours ago', status: 'Open' },
-  { id: '8', origin: 'Chipata', destination: 'Lusaka', distance: 564, material: 'Fertilizer', weight: 12, weightClass: '5-15t', vehicleType: 'Box Truck', rate: 4200, pickupDate: 'Tomorrow, 10:00', postedAt: '1 hour ago', status: 'Featured' },
-  { id: '9', origin: 'Lusaka', destination: 'Solwezi', distance: 650, material: 'Copper Ore', weight: 30, weightClass: '30t+', vehicleType: 'Flatbed', rate: 7800, pickupDate: 'Today, 12:00', postedAt: '15 mins ago', status: 'Urgent' },
-  { id: '10', origin: 'Ndola', destination: 'Kitwe', distance: 63, material: 'Cement', weight: 8, weightClass: '5-15t', vehicleType: 'Tipper', rate: 1200, pickupDate: 'Today, 18:00', postedAt: '45 mins ago', status: 'Open' },
-  { id: '11', origin: 'Mansa', destination: 'Lusaka', distance: 420, material: 'Maize', weight: 18, weightClass: '15-30t', vehicleType: 'Flatbed', rate: 4600, pickupDate: 'Tomorrow, 06:00', postedAt: '2 hours ago', status: 'Open' },
-  { id: '12', origin: 'Lusaka', destination: 'Mongu', distance: 610, material: 'Building Materials', weight: 22, weightClass: '15-30t', vehicleType: 'Flatbed', rate: 7100, pickupDate: '2 days', postedAt: '8 hours ago', status: 'Featured' },
-  { id: '13', origin: 'Kasama', destination: 'Lusaka', distance: 850, material: 'Fertilizer', weight: 15, weightClass: '5-15t', vehicleType: 'Box Truck', rate: 8200, pickupDate: 'This week', postedAt: '12 hours ago', status: 'Open' },
-  { id: '14', origin: 'Lusaka', destination: 'Kabwe', distance: 140, material: 'Cement', weight: 6, weightClass: '5-15t', vehicleType: 'Tipper', rate: 1500, pickupDate: 'Today, 11:00', postedAt: '20 mins ago', status: 'Open' },
-  { id: '15', origin: 'Chingola', destination: 'Lusaka', distance: 320, material: 'Copper Ore', weight: 26, weightClass: '15-30t', vehicleType: 'Flatbed', rate: 4900, pickupDate: 'Tomorrow, 14:00', postedAt: '3 hours ago', status: 'Urgent' },
-  { id: '16', origin: 'Lusaka', destination: 'Kasama', distance: 850, material: 'General Freight', weight: 14, weightClass: '5-15t', vehicleType: 'Box Truck', rate: 7500, pickupDate: '3 days', postedAt: '1 day ago', status: 'Open' },
-  { id: '17', origin: 'Mufulira', destination: 'Ndola', distance: 165, material: 'Hardware Goods', weight: 4, weightClass: '1-5t', vehicleType: 'Dropside', rate: 1400, pickupDate: 'Today, 15:00', postedAt: '1 hour ago', status: 'Open' },
-  { id: '18', origin: 'Livingstone', destination: 'Solwezi', distance: 720, material: 'Maize', weight: 20, weightClass: '15-30t', vehicleType: 'Flatbed', rate: 8500, pickupDate: 'This week', postedAt: '5 hours ago', status: 'Featured' },
-  { id: '19', origin: 'Lusaka', destination: 'Mansa', distance: 420, material: 'Building Materials', weight: 16, weightClass: '5-15t', vehicleType: 'Box Truck', rate: 4100, pickupDate: 'Tomorrow, 09:00', postedAt: '2 hours ago', status: 'Open' },
-  { id: '20', origin: 'Chipata', destination: 'Ndola', distance: 610, material: 'Agriculture Supplies', weight: 11, weightClass: '5-15t', vehicleType: 'Box Truck', rate: 5300, pickupDate: '2 days', postedAt: '4 hours ago', status: 'Open' },
-  { id: '21', origin: 'Kabwe', destination: 'Livingstone', distance: 480, material: 'Cement', weight: 24, weightClass: '15-30t', vehicleType: 'Flatbed', rate: 5600, pickupDate: 'Today, 13:00', postedAt: '10 mins ago', status: 'Urgent' },
-  { id: '22', origin: 'Lusaka', destination: 'Chingola', distance: 320, material: 'Copper Ore', weight: 32, weightClass: '30t+', vehicleType: 'Flatbed', rate: 5200, pickupDate: 'Tomorrow', postedAt: '1 hour ago', status: 'Open' },
-  { id: '23', origin: 'Mongu', destination: 'Lusaka', distance: 610, material: 'Fertilizer', weight: 13, weightClass: '5-15t', vehicleType: 'Box Truck', rate: 6800, pickupDate: '3 days', postedAt: '7 hours ago', status: 'Featured' },
-  { id: '24', origin: 'Ndola', destination: 'Mansa', distance: 380, material: 'Maize', weight: 19, weightClass: '15-30t', vehicleType: 'Flatbed', rate: 4400, pickupDate: 'This week', postedAt: '9 hours ago', status: 'Open' },
-];
 
 const CITIES = ['Lusaka', 'Ndola', 'Kitwe', 'Livingstone', 'Kabwe', 'Solwezi', 'Chipata', 'Mansa', 'Mongu', 'Kasama', 'Chingola', 'Mufulira'];
 
@@ -73,9 +39,11 @@ const WEIGHT_CLASSES = ['Any Weight', '1-5t', '5-15t', '15-30t', '30t+'];
 const MATERIAL_TYPES = ['Any Material', 'Cement', 'Copper Ore', 'Maize', 'Building Materials', 'Fertilizer', 'General Freight', 'Agriculture Supplies', 'Hardware Goods'];
 
 const SORT_OPTIONS = [
-  { label: 'Rate (Highest)', value: 'rate-high' },
-  { label: 'Distance (Nearest)', value: 'distance-near' },
-  { label: 'Date (Newest)', value: 'date-new' },
+  { label: 'Rate (Highest)', value: 'rate_desc' },
+  { label: 'Rate (Lowest)', value: 'rate_asc' },
+  { label: 'Distance (Nearest)', value: 'distance_asc' },
+  { label: 'Distance (Farthest)', value: 'distance_desc' },
+  { label: 'Date (Newest)', value: 'posted_at_desc' },
 ] as const;
 
 /* ------------------------------------------------------------------ */
@@ -102,79 +70,287 @@ function statusIcon(status: Load['status']) {
 }
 
 /* ------------------------------------------------------------------ */
+/*  LOADING SKELETON                                                   */
+/* ------------------------------------------------------------------ */
+
+function LoadCardSkeleton({ index }: { index: number }) {
+  const cardVariants = {
+    hidden: { opacity: 0, y: 20 },
+    visible: (i: number) => ({
+      opacity: 1,
+      y: 0,
+      transition: { duration: 0.4, delay: i * 0.06, ease: [0.4, 0, 0.2, 1] as [number, number, number, number] },
+    }),
+  };
+
+  return (
+    <motion.div
+      custom={index}
+      initial="hidden"
+      animate="visible"
+      variants={cardVariants}
+      className="bg-white border"
+      style={{ borderLeftWidth: 3, borderLeftColor: '#E85D24', borderColor: 'rgba(0,0,0,0.06)', padding: 24 }}
+    >
+      <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+        <div className="flex-1 min-w-0 space-y-3">
+          <div className="flex items-center gap-2">
+            <Skeleton className="h-5 w-16" />
+            <Skeleton className="h-5 w-20" />
+          </div>
+          <div className="flex items-center gap-2">
+            <Skeleton className="h-6 w-24" />
+            <Skeleton className="h-4 w-4" />
+            <Skeleton className="h-6 w-24" />
+          </div>
+          <Skeleton className="h-4 w-48" />
+          <Skeleton className="h-4 w-64" />
+        </div>
+        <div className="hidden lg:flex flex-col items-end gap-3">
+          <Skeleton className="h-4 w-28" />
+          <Skeleton className="h-8 w-32" />
+          <div className="flex items-center gap-3 mt-1">
+            <Skeleton className="h-8 w-24" />
+            <Skeleton className="h-8 w-28" />
+          </div>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  LOAD DETAILS SHEET                                                 */
+/* ------------------------------------------------------------------ */
+
+function LoadDetailsSheet({ load, children }: { load: Load; children: React.ReactNode }) {
+  const { isAuthenticated } = useAuth();
+  const [accepting, setAccepting] = useState(false);
+  const [accepted, setAccepted] = useState(false);
+
+  const handleAccept = useCallback(async () => {
+    if (!isAuthenticated) return;
+    setAccepting(true);
+    // Simulate API call for accepting
+    await new Promise((r) => setTimeout(r, 800));
+    setAccepting(false);
+    setAccepted(true);
+  }, [isAuthenticated]);
+
+  return (
+    <Sheet>
+      <SheetTrigger asChild>{children}</SheetTrigger>
+      <SheetContent className="w-full sm:max-w-md overflow-y-auto" style={{ backgroundColor: '#F7F2EA' }}>
+        <SheetHeader>
+          <SheetTitle className="text-forest" style={{ fontSize: 'clamp(20px, 2.5vw, 28px)', fontWeight: 500, letterSpacing: '-0.01em' }}>
+            Load Details
+          </SheetTitle>
+        </SheetHeader>
+
+        <div className="mt-6 space-y-6">
+          {/* Status badge */}
+          <div className="flex items-center gap-2">
+            <span
+              className="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-medium"
+              style={{ backgroundColor: statusColor(load.status).bg, color: statusColor(load.status).text }}
+            >
+              {statusIcon(load.status)}
+              {load.status}
+            </span>
+            <span
+              className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-normal"
+              style={{ backgroundColor: '#D4E0D1', color: '#1A2E1A' }}
+            >
+              <Navigation size={11} />
+              ~{load.distance} km
+            </span>
+          </div>
+
+          {/* Route */}
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wider text-[#1A2E1A]/50 mb-2">Route</p>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-2xl font-medium" style={{ color: '#1A2E1A' }}>{load.origin}</span>
+              <ArrowRight size={20} style={{ color: '#E85D24' }} />
+              <span className="text-2xl font-medium" style={{ color: '#1A2E1A' }}>{load.destination}</span>
+            </div>
+          </div>
+
+          {/* Cargo details */}
+          <div className="border-t" style={{ borderColor: 'rgba(0,0,0,0.06)', paddingTop: 16 }}>
+            <p className="text-xs font-medium uppercase tracking-wider text-[#1A2E1A]/50 mb-3">Cargo Information</p>
+            <div className="space-y-2">
+              <div className="flex justify-between">
+                <span className="text-sm text-[#1A2E1A]/60">Material</span>
+                <span className="text-sm font-medium text-[#1A2E1A]">{load.material}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-sm text-[#1A2E1A]/60">Weight</span>
+                <span className="text-sm font-medium text-[#1A2E1A]">{load.weight} tonnes</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-sm text-[#1A2E1A]/60">Weight Class</span>
+                <span className="text-sm font-medium text-[#1A2E1A]">{load.weight_class}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-sm text-[#1A2E1A]/60">Vehicle Required</span>
+                <span className="text-sm font-medium text-[#1A2E1A]">{load.vehicle_type}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Pickup details */}
+          <div className="border-t" style={{ borderColor: 'rgba(0,0,0,0.06)', paddingTop: 16 }}>
+            <p className="text-xs font-medium uppercase tracking-wider text-[#1A2E1A]/50 mb-3">Pickup Details</p>
+            <div className="space-y-2">
+              <div className="flex justify-between">
+                <span className="text-sm text-[#1A2E1A]/60">Pickup Date</span>
+                <span className="text-sm font-medium text-[#1A2E1A]">{load.pickup_date}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-sm text-[#1A2E1A]/60">Posted</span>
+                <span className="text-sm font-medium text-[#1A2E1A]">{load.posted_at}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Price */}
+          <div className="border-t" style={{ borderColor: 'rgba(0,0,0,0.06)', paddingTop: 16 }}>
+            <p className="text-xs font-medium uppercase tracking-wider text-[#1A2E1A]/50 mb-2">Rate</p>
+            <p className="font-mono text-3xl font-normal" style={{ color: '#E85D24' }}>
+              ZMW {load.rate.toLocaleString()}
+            </p>
+          </div>
+
+          {/* Actions */}
+          <div className="pt-4 space-y-3">
+            {!isAuthenticated ? (
+              <div className="text-center">
+                <p className="text-sm text-[#1A2E1A]/60 mb-3">Sign in to accept this load</p>
+                <button
+                  className="w-full py-3 text-sm font-medium uppercase tracking-[0.06em] text-white transition-all hover:opacity-90"
+                  style={{ backgroundColor: '#1A2E1A' }}
+                  onClick={() => {/* TODO: Open auth modal */}}
+                >
+                  Sign In to Accept
+                </button>
+              </div>
+            ) : accepted ? (
+              <div className="text-center py-3 bg-[#D4E0D1]">
+                <Check size={20} className="mx-auto text-[#1A2E1A] mb-1" />
+                <p className="text-sm font-medium text-[#1A2E1A]">Load Accepted!</p>
+              </div>
+            ) : (
+              <button
+                onClick={handleAccept}
+                disabled={accepting}
+                className="w-full py-4 text-sm font-medium uppercase tracking-[0.06em] text-white transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-70 flex items-center justify-center gap-2"
+                style={{ backgroundColor: '#E85D24' }}
+              >
+                {accepting ? (
+                  <>
+                    <Loader2 size={16} className="animate-spin" />
+                    Processing...
+                  </>
+                ) : (
+                  'Accept Load'
+                )}
+              </button>
+            )}
+          </div>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+/* Small check icon component for sheet */
+function Check({ size, className }: { size: number; className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M20 6 9 17l-5-5" />
+    </svg>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /*  MAIN COMPONENT                                                     */
 /* ------------------------------------------------------------------ */
 
 export default function FindLoads() {
-  /* Filters */
-  const [fromCity, setFromCity] = useState('');
-  const [toCity, setToCity] = useState('');
-  const [vehicleFilter, setVehicleFilter] = useState('Any Vehicle');
-  const [weightFilter, setWeightFilter] = useState('Any Weight');
-  const [materialFilter, setMaterialFilter] = useState('Any Material');
-  const [sortBy, setSortBy] = useState('rate-high');
+  const navigate = useNavigate();
+  const { loads, isLoading, error, filters, setFilters, sortBy, setSortBy } = useLoads();
+  const { isAuthenticated } = useAuth();
+
+  /* Local UI state */
   const [visibleCount, setVisibleCount] = useState(8);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
 
+  /* Map hook filters to local select values for UI */
+  const fromCity = filters.fromCity || '';
+  const toCity = filters.toCity || '';
+  const vehicleFilter = filters.vehicleType || 'Any Vehicle';
+  const weightFilter = filters.weightClass || 'Any Weight';
+  const materialFilter = filters.material || 'Any Material';
+
   const clearFilters = useCallback(() => {
-    setFromCity('');
-    setToCity('');
-    setVehicleFilter('Any Vehicle');
-    setWeightFilter('Any Weight');
-    setMaterialFilter('Any Material');
-    setSortBy('rate-high');
+    setFilters({});
     setVisibleCount(8);
-  }, []);
+  }, [setFilters]);
 
   const hasActiveFilters = fromCity || toCity || vehicleFilter !== 'Any Vehicle' || weightFilter !== 'Any Weight' || materialFilter !== 'Any Material';
 
-  /* Filter + Sort logic */
-  const filteredLoads = useMemo(() => {
-    let result = [...LOADS_DATA];
+  /* Update functions that call the hook */
+  const updateFromCity = useCallback((value: string) => {
+    setFilters((prev) => ({ ...prev, fromCity: value || undefined }));
+    setVisibleCount(8);
+  }, [setFilters]);
 
-    if (fromCity) {
-      result = result.filter((l) => l.origin.toLowerCase().includes(fromCity.toLowerCase()));
-    }
-    if (toCity) {
-      result = result.filter((l) => l.destination.toLowerCase().includes(toCity.toLowerCase()));
-    }
-    if (vehicleFilter !== 'Any Vehicle') {
-      result = result.filter((l) => l.vehicleType === vehicleFilter);
-    }
-    if (weightFilter !== 'Any Weight') {
-      result = result.filter((l) => l.weightClass === weightFilter);
-    }
-    if (materialFilter !== 'Any Material') {
-      result = result.filter((l) => l.material === materialFilter);
-    }
+  const updateToCity = useCallback((value: string) => {
+    setFilters((prev) => ({ ...prev, toCity: value || undefined }));
+    setVisibleCount(8);
+  }, [setFilters]);
 
-    switch (sortBy) {
-      case 'rate-high':
-        result.sort((a, b) => b.rate - a.rate);
-        break;
-      case 'distance-near':
-        result.sort((a, b) => a.distance - b.distance);
-        break;
-      case 'date-new':
-        result.sort((a, b) => parseInt(a.postedAt) - parseInt(b.postedAt) || 0);
-        break;
-      default:
-        break;
-    }
+  const updateVehicle = useCallback((value: string) => {
+    setFilters((prev) => ({ ...prev, vehicleType: value }));
+    setVisibleCount(8);
+  }, [setFilters]);
 
-    return result;
-  }, [fromCity, toCity, vehicleFilter, weightFilter, materialFilter, sortBy]);
+  const updateWeight = useCallback((value: string) => {
+    setFilters((prev) => ({ ...prev, weightClass: value }));
+    setVisibleCount(8);
+  }, [setFilters]);
 
-  const visibleLoads = filteredLoads.slice(0, visibleCount);
-  const totalLoads = filteredLoads.length;
+  const updateMaterial = useCallback((value: string) => {
+    setFilters((prev) => ({ ...prev, material: value }));
+    setVisibleCount(8);
+  }, [setFilters]);
+
+  const updateSort = useCallback((value: string) => {
+    setSortBy(value as typeof sortBy);
+  }, [setSortBy]);
+
+  const visibleLoads = loads.slice(0, visibleCount);
+  const totalLoads = loads.length;
 
   const summaryStats = useMemo(() => {
     if (totalLoads === 0) return { avgRate: 0, urgentCount: 0, featuredCount: 0 };
-    const avgRate = Math.round(filteredLoads.reduce((s, l) => s + l.rate, 0) / totalLoads);
-    const urgentCount = filteredLoads.filter((l) => l.status === 'Urgent').length;
-    const featuredCount = filteredLoads.filter((l) => l.status === 'Featured').length;
+    const avgRate = Math.round(loads.reduce((s, l) => s + l.rate, 0) / totalLoads);
+    const urgentCount = loads.filter((l) => l.status === 'Urgent').length;
+    const featuredCount = loads.filter((l) => l.status === 'Featured').length;
     return { avgRate, urgentCount, featuredCount };
-  }, [filteredLoads, totalLoads]);
+  }, [loads, totalLoads]);
 
   /* Animation variants */
   const heroVariants = {
@@ -256,7 +432,7 @@ export default function FindLoads() {
               }}
             >
               <TrendingUp size={16} />
-              {totalLoads} loads available now
+              {isLoading ? 'Loading...' : `${totalLoads} loads available now`}
             </motion.div>
           </div>
         </div>
@@ -302,7 +478,7 @@ export default function FindLoads() {
                 <MapPin size={14} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: '#1A2E1A', opacity: 0.4 }} />
                 <select
                   value={fromCity}
-                  onChange={(e) => setFromCity(e.target.value)}
+                  onChange={(e) => updateFromCity(e.target.value)}
                   className="appearance-none pl-8 pr-8 py-2.5 text-sm font-normal border cursor-pointer focus:outline-none"
                   style={{ backgroundColor: '#FFFFFF', borderColor: 'rgba(0,0,0,0.1)', color: '#1A2E1A', minWidth: 140 }}
                 >
@@ -322,7 +498,7 @@ export default function FindLoads() {
                 <MapPin size={14} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: '#1A2E1A', opacity: 0.4 }} />
                 <select
                   value={toCity}
-                  onChange={(e) => setToCity(e.target.value)}
+                  onChange={(e) => updateToCity(e.target.value)}
                   className="appearance-none pl-8 pr-8 py-2.5 text-sm font-normal border cursor-pointer focus:outline-none"
                   style={{ backgroundColor: '#FFFFFF', borderColor: 'rgba(0,0,0,0.1)', color: '#1A2E1A', minWidth: 140 }}
                 >
@@ -342,7 +518,7 @@ export default function FindLoads() {
                 <Truck size={14} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: '#1A2E1A', opacity: 0.4 }} />
                 <select
                   value={vehicleFilter}
-                  onChange={(e) => setVehicleFilter(e.target.value)}
+                  onChange={(e) => updateVehicle(e.target.value)}
                   className="appearance-none pl-8 pr-8 py-2.5 text-sm font-normal border cursor-pointer focus:outline-none"
                   style={{ backgroundColor: '#FFFFFF', borderColor: 'rgba(0,0,0,0.1)', color: '#1A2E1A', minWidth: 155 }}
                 >
@@ -361,7 +537,7 @@ export default function FindLoads() {
                 <Weight size={14} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: '#1A2E1A', opacity: 0.4 }} />
                 <select
                   value={weightFilter}
-                  onChange={(e) => setWeightFilter(e.target.value)}
+                  onChange={(e) => updateWeight(e.target.value)}
                   className="appearance-none pl-8 pr-8 py-2.5 text-sm font-normal border cursor-pointer focus:outline-none"
                   style={{ backgroundColor: '#FFFFFF', borderColor: 'rgba(0,0,0,0.1)', color: '#1A2E1A', minWidth: 130 }}
                 >
@@ -380,7 +556,7 @@ export default function FindLoads() {
                 <SlidersHorizontal size={14} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: '#1A2E1A', opacity: 0.4 }} />
                 <select
                   value={materialFilter}
-                  onChange={(e) => setMaterialFilter(e.target.value)}
+                  onChange={(e) => updateMaterial(e.target.value)}
                   className="appearance-none pl-8 pr-8 py-2.5 text-sm font-normal border cursor-pointer focus:outline-none"
                   style={{ backgroundColor: '#FFFFFF', borderColor: 'rgba(0,0,0,0.1)', color: '#1A2E1A', minWidth: 155 }}
                 >
@@ -399,7 +575,7 @@ export default function FindLoads() {
                 <Clock size={14} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: '#1A2E1A', opacity: 0.4 }} />
                 <select
                   value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
+                  onChange={(e) => updateSort(e.target.value)}
                   className="appearance-none pl-8 pr-8 py-2.5 text-sm font-normal border cursor-pointer focus:outline-none"
                   style={{ backgroundColor: '#FFFFFF', borderColor: 'rgba(0,0,0,0.1)', color: '#1A2E1A', minWidth: 155 }}
                 >
@@ -443,13 +619,20 @@ export default function FindLoads() {
               >
                 <div className="flex flex-col gap-3 pt-3">
                   <div className="grid grid-cols-2 gap-3">
-                    <MobileSelect label="From" icon={<MapPin size={14} />} value={fromCity} onChange={setFromCity} options={CITIES} placeholder="Any City" />
-                    <MobileSelect label="To" icon={<MapPin size={14} />} value={toCity} onChange={setToCity} options={CITIES} placeholder="Any City" />
+                    <MobileSelect label="From" icon={<MapPin size={14} />} value={fromCity} onChange={updateFromCity} options={CITIES} placeholder="Any City" />
+                    <MobileSelect label="To" icon={<MapPin size={14} />} value={toCity} onChange={updateToCity} options={CITIES} placeholder="Any City" />
                   </div>
-                  <MobileSelect label="Vehicle" icon={<Truck size={14} />} value={vehicleFilter} onChange={setVehicleFilter} options={VEHICLE_TYPES} />
-                  <MobileSelect label="Weight" icon={<Weight size={14} />} value={weightFilter} onChange={setWeightFilter} options={WEIGHT_CLASSES} />
-                  <MobileSelect label="Material" icon={<SlidersHorizontal size={14} />} value={materialFilter} onChange={setMaterialFilter} options={MATERIAL_TYPES} />
-                  <MobileSelect label="Sort By" icon={<Clock size={14} />} value={sortBy} onChange={setSortBy} options={SORT_OPTIONS.map((s) => s.label)} optionValues={SORT_OPTIONS.map((s) => s.value)} />
+                  <MobileSelect label="Vehicle" icon={<Truck size={14} />} value={vehicleFilter} onChange={updateVehicle} options={VEHICLE_TYPES} />
+                  <MobileSelect label="Weight" icon={<Weight size={14} />} value={weightFilter} onChange={updateWeight} options={WEIGHT_CLASSES} />
+                  <MobileSelect label="Material" icon={<SlidersHorizontal size={14} />} value={materialFilter} onChange={updateMaterial} options={MATERIAL_TYPES} />
+                  <MobileSelect
+                    label="Sort By"
+                    icon={<Clock size={14} />}
+                    value={sortBy}
+                    onChange={updateSort}
+                    options={SORT_OPTIONS.map((s) => s.label)}
+                    optionValues={SORT_OPTIONS.map((s) => s.value)}
+                  />
                   {hasActiveFilters && (
                     <button onClick={clearFilters} className="flex items-center justify-center gap-1 py-2 text-sm font-normal" style={{ color: '#E85D24' }}>
                       <X size={14} /> Clear all filters
@@ -467,10 +650,34 @@ export default function FindLoads() {
       {/* ============================================================ */}
       <section className="py-10 lg:py-16">
         <div className="mx-auto px-6 lg:px-10" style={{ maxWidth: 1440 }}>
+          {/* Error banner */}
+          <AnimatePresence>
+            {error && (
+              <motion.div
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.25 }}
+                className="mb-6 border bg-white p-4 flex items-center gap-3"
+                style={{ borderColor: 'rgba(232,93,36,0.4)', borderLeftWidth: 4 }}
+              >
+                <AlertCircle size={18} style={{ color: '#E85D24', flexShrink: 0 }} />
+                <p className="text-sm text-[#1A2E1A]/70">{error}</p>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
           <div className="flex flex-col lg:flex-row gap-8">
             {/* Left: Load Cards */}
             <div className="flex-1 min-w-0" style={{ maxWidth: '100%' }}>
-              {visibleLoads.length === 0 ? (
+              {isLoading ? (
+                /* Loading skeletons */
+                <div className="flex flex-col gap-4">
+                  {Array.from({ length: 6 }).map((_, i) => (
+                    <LoadCardSkeleton key={i} index={i} />
+                  ))}
+                </div>
+              ) : visibleLoads.length === 0 ? (
                 <motion.div
                   className="flex flex-col items-center justify-center py-20 text-center"
                   initial={{ opacity: 0 }}
@@ -491,104 +698,118 @@ export default function FindLoads() {
                 <div className="flex flex-col gap-4">
                   <AnimatePresence mode="popLayout">
                     {visibleLoads.map((load, i) => (
-                      <motion.div
-                        key={load.id}
-                        layout
-                        custom={i}
-                        initial="hidden"
-                        animate="visible"
-                        variants={cardVariants}
-                        whileHover={{ y: -2, transition: { duration: 0.25 } }}
-                        className="group relative bg-white border cursor-pointer transition-all duration-300"
-                        style={{
-                          borderLeftWidth: 3,
-                          borderLeftColor: '#E85D24',
-                          borderColor: 'rgba(0,0,0,0.06)',
-                          padding: '24px',
-                        }}
-                        onMouseEnter={(e) => {
-                          (e.currentTarget as HTMLElement).style.borderColor = 'rgba(232,93,36,0.3)';
-                          (e.currentTarget as HTMLElement).style.boxShadow = '0 4px 20px rgba(0,0,0,0.06)';
-                        }}
-                        onMouseLeave={(e) => {
-                          (e.currentTarget as HTMLElement).style.borderColor = 'rgba(0,0,0,0.06)';
-                          (e.currentTarget as HTMLElement).style.boxShadow = 'none';
-                        }}
-                      >
-                        {/* Card content */}
-                        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
-                          {/* Left: Route + Cargo */}
-                          <div className="flex-1 min-w-0">
-                            {/* Status badge */}
-                            <div className="flex items-center gap-2 mb-3 flex-wrap">
-                              <span
-                                className="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-medium"
-                                style={{ backgroundColor: statusColor(load.status).bg, color: statusColor(load.status).text }}
-                              >
-                                {statusIcon(load.status)}
-                                {load.status}
-                              </span>
-                              <span
-                                className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-normal"
-                                style={{ backgroundColor: '#D4E0D1', color: '#1A2E1A' }}
-                              >
-                                <Navigation size={11} />
-                                ~{load.distance} km
-                              </span>
+                      <LoadDetailsSheet key={load.id} load={load}>
+                        <motion.div
+                          layout
+                          custom={i}
+                          initial="hidden"
+                          animate="visible"
+                          variants={cardVariants}
+                          whileHover={{ y: -2, transition: { duration: 0.25 } }}
+                          className="group relative bg-white border cursor-pointer transition-all duration-300"
+                          style={{
+                            borderLeftWidth: 3,
+                            borderLeftColor: '#E85D24',
+                            borderColor: 'rgba(0,0,0,0.06)',
+                            padding: '24px',
+                          }}
+                          onMouseEnter={(e) => {
+                            (e.currentTarget as HTMLElement).style.borderColor = 'rgba(232,93,36,0.3)';
+                            (e.currentTarget as HTMLElement).style.boxShadow = '0 4px 20px rgba(0,0,0,0.06)';
+                          }}
+                          onMouseLeave={(e) => {
+                            (e.currentTarget as HTMLElement).style.borderColor = 'rgba(0,0,0,0.06)';
+                            (e.currentTarget as HTMLElement).style.boxShadow = 'none';
+                          }}
+                        >
+                          {/* Card content */}
+                          <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+                            {/* Left: Route + Cargo */}
+                            <div className="flex-1 min-w-0">
+                              {/* Status badge */}
+                              <div className="flex items-center gap-2 mb-3 flex-wrap">
+                                <span
+                                  className="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-medium"
+                                  style={{ backgroundColor: statusColor(load.status).bg, color: statusColor(load.status).text }}
+                                >
+                                  {statusIcon(load.status)}
+                                  {load.status}
+                                </span>
+                                <span
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-normal"
+                                  style={{ backgroundColor: '#D4E0D1', color: '#1A2E1A' }}
+                                >
+                                  <Navigation size={11} />
+                                  ~{load.distance} km
+                                </span>
+                              </div>
+
+                              {/* Route */}
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-xl font-medium" style={{ color: '#1A2E1A' }}>{load.origin}</span>
+                                <ArrowRight size={16} style={{ color: '#E85D24' }} />
+                                <span className="text-xl font-medium" style={{ color: '#1A2E1A' }}>{load.destination}</span>
+                              </div>
+
+                              {/* Cargo details */}
+                              <div className="mt-2 text-base font-normal" style={{ color: '#1A2E1A', opacity: 0.7 }}>
+                                {load.weight}t {load.material} (Bulk)
+                              </div>
+                              <div className="mt-1 text-sm font-normal" style={{ color: '#1A2E1A', opacity: 0.5 }}>
+                                Requires: {load.weight_class === '1-5t' ? '1-5 ton' : load.weight_class === '5-15t' ? '5-15 ton' : load.weight_class === '15-30t' ? '15-30 ton' : '30+ ton'} {load.vehicle_type}
+                              </div>
+
+                              {/* Mobile: show price + button */}
+                              <div className="lg:hidden mt-4 flex items-center justify-between">
+                                <span className="font-mono text-2xl font-normal" style={{ color: '#E85D24' }}>
+                                  ZMW {load.rate.toLocaleString()}
+                                </span>
+                                <button
+                                  className="px-5 py-2 text-sm font-medium uppercase tracking-[0.06em] text-white transition-all active:scale-[0.98]"
+                                  style={{ backgroundColor: '#E85D24' }}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (!isAuthenticated) {
+                                      navigate('/');
+                                    }
+                                  }}
+                                >
+                                  Accept
+                                </button>
+                              </div>
                             </div>
 
-                            {/* Route */}
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="text-xl font-medium" style={{ color: '#1A2E1A' }}>{load.origin}</span>
-                              <ArrowRight size={16} style={{ color: '#E85D24' }} />
-                              <span className="text-xl font-medium" style={{ color: '#1A2E1A' }}>{load.destination}</span>
-                            </div>
-
-                            {/* Cargo details */}
-                            <div className="mt-2 text-base font-normal" style={{ color: '#1A2E1A', opacity: 0.7 }}>
-                              {load.weight}t {load.material} (Bulk)
-                            </div>
-                            <div className="mt-1 text-sm font-normal" style={{ color: '#1A2E1A', opacity: 0.5 }}>
-                              Requires: {load.weightClass === '1-5t' ? '1–5 ton' : load.weightClass === '5-15t' ? '5–15 ton' : load.weightClass === '15-30t' ? '15–30 ton' : '30+ ton'} {load.vehicleType}
-                            </div>
-
-                            {/* Mobile: show price + button */}
-                            <div className="lg:hidden mt-4 flex items-center justify-between">
-                              <span className="font-mono text-2xl font-normal" style={{ color: '#E85D24' }}>
+                            {/* Right: Meta + Price + Action (desktop) */}
+                            <div className="hidden lg:flex flex-col items-end gap-3 text-right">
+                              <div className="flex items-center gap-1.5 text-sm font-normal" style={{ color: '#1A2E1A', opacity: 0.6 }}>
+                                <Calendar size={14} />
+                                {load.pickup_date}
+                              </div>
+                              <span className="font-mono text-3xl font-normal" style={{ color: '#E85D24' }}>
                                 ZMW {load.rate.toLocaleString()}
                               </span>
-                              <button
-                                className="px-5 py-2 text-sm font-medium uppercase tracking-[0.06em] text-white transition-all active:scale-[0.98]"
-                                style={{ backgroundColor: '#E85D24' }}
-                              >
-                                Accept
-                              </button>
+                              <div className="flex items-center gap-3 mt-1">
+                                <span className="text-sm font-medium cursor-pointer transition-opacity hover:opacity-70 flex items-center gap-1" style={{ color: '#E85D24' }}>
+                                  <Eye size={14} />
+                                  View Details <ArrowRight size={14} />
+                                </span>
+                                <button
+                                  className="px-5 py-2 text-sm font-medium uppercase tracking-[0.06em] text-white transition-all hover:opacity-90 active:scale-[0.98]"
+                                  style={{ backgroundColor: '#E85D24' }}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (!isAuthenticated) {
+                                      navigate('/');
+                                    }
+                                  }}
+                                >
+                                  Accept Load
+                                </button>
+                              </div>
                             </div>
                           </div>
-
-                          {/* Right: Meta + Price + Action (desktop) */}
-                          <div className="hidden lg:flex flex-col items-end gap-3 text-right">
-                            <div className="flex items-center gap-1.5 text-sm font-normal" style={{ color: '#1A2E1A', opacity: 0.6 }}>
-                              <Calendar size={14} />
-                              {load.pickupDate}
-                            </div>
-                            <span className="font-mono text-3xl font-normal" style={{ color: '#E85D24' }}>
-                              ZMW {load.rate.toLocaleString()}
-                            </span>
-                            <div className="flex items-center gap-3 mt-1">
-                              <span className="text-sm font-medium cursor-pointer transition-opacity hover:opacity-70 flex items-center gap-1" style={{ color: '#E85D24' }}>
-                                View Details <ArrowRight size={14} />
-                              </span>
-                              <button
-                                className="px-5 py-2 text-sm font-medium uppercase tracking-[0.06em] text-white transition-all hover:opacity-90 active:scale-[0.98]"
-                                style={{ backgroundColor: '#E85D24' }}
-                              >
-                                Accept Load
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      </motion.div>
+                        </motion.div>
+                      </LoadDetailsSheet>
                     ))}
                   </AnimatePresence>
 
@@ -720,9 +941,9 @@ export default function FindLoads() {
                 >
                   <h3 className="text-lg font-medium mb-4" style={{ color: '#1A2E1A', letterSpacing: '-0.01em' }}>Popular Routes</h3>
                   {[
-                    { route: 'Lusaka → Ndola', count: 6 },
-                    { route: 'Lusaka → Chipata', count: 4 },
-                    { route: 'Kitwe → Lusaka', count: 3 },
+                    { route: 'Lusaka \u2192 Ndola', count: 6 },
+                    { route: 'Lusaka \u2192 Chipata', count: 4 },
+                    { route: 'Kitwe \u2192 Lusaka', count: 3 },
                   ].map((item) => (
                     <div key={item.route} className="flex items-center justify-between py-2 border-b last:border-b-0" style={{ borderColor: 'rgba(0,0,0,0.04)' }}>
                       <span className="text-sm font-normal" style={{ color: '#1A2E1A', opacity: 0.8 }}>{item.route}</span>
