@@ -7,16 +7,13 @@ import {
   Menu,
   X,
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
-
-export type SidebarTab = 'overview' | 'loads' | 'users' | 'analytics';
 
 interface SidebarProps {
-  activeTab: SidebarTab;
-  onTabChange: (tab: SidebarTab) => void;
+  activeTab: string;
+  onTabChange: (tab: string) => void;
 }
 
-const navItems: { id: SidebarTab; label: string; icon: React.ElementType }[] = [
+const navItems = [
   { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'loads', label: 'Loads', icon: Truck },
   { id: 'users', label: 'Users', icon: Users },
@@ -26,109 +23,62 @@ const navItems: { id: SidebarTab; label: string; icon: React.ElementType }[] = [
 export default function Sidebar({ activeTab, onTabChange }: SidebarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const sidebarContent = (
-    <div className="flex flex-col h-full">
-      {/* Logo */}
-      <div className="flex items-center justify-between px-6 py-5 border-b border-white/10">
-        <div>
-          <h1 className="text-lg font-bold tracking-wider text-[#E85D24]">
-            ZIKUYAMO
-          </h1>
-          <p className="text-[10px] tracking-[0.2em] text-white/50 font-mono uppercase">
-            Admin Panel
-          </p>
-        </div>
-        <button
-          className="lg:hidden text-white/70 hover:text-white"
-          onClick={() => setMobileOpen(false)}
-        >
-          <X size={20} />
-        </button>
-      </div>
-
-      {/* Nav Items */}
-      <nav className="flex-1 px-3 py-4 space-y-1">
-        {navItems.map((item) => {
-          const isActive = activeTab === item.id;
-          const Icon = item.icon;
-          return (
-            <button
-              key={item.id}
-              onClick={() => {
-                onTabChange(item.id);
-                setMobileOpen(false);
-              }}
-              className={`w-full flex items-center gap-3 px-4 py-3 text-sm font-medium transition-all duration-200 border-l-2 ${
-                isActive
-                  ? 'bg-[#E85D24]/10 border-[#E85D24] text-[#E85D24]'
-                  : 'border-transparent text-white/60 hover:text-white hover:bg-white/5'
-              }`}
-              style={{ borderRadius: 0 }}
-            >
-              <Icon size={18} />
-              <span className="font-sans">{item.label}</span>
-            </button>
-          );
-        })}
-      </nav>
-
-      {/* Footer */}
-      <div className="px-6 py-4 border-t border-white/10">
-        <p className="text-[10px] text-white/30 font-mono">
-          ZambiaLoad Admin v1.0
-        </p>
-      </div>
-    </div>
+  const nav = (
+    <nav className="mt-6 space-y-1 px-3">
+      {navItems.map((item) => {
+        const Icon = item.icon;
+        const isActive = activeTab === item.id;
+        return (
+          <button
+            key={item.id}
+            onClick={() => {
+              onTabChange(item.id);
+              setMobileOpen(false);
+            }}
+            className={`flex w-full items-center gap-3 rounded-none px-4 py-3 text-left text-sm font-medium transition-colors ${
+              isActive
+                ? 'bg-[#E85D24] text-white'
+                : 'text-white/60 hover:bg-white/5 hover:text-white'
+            }`}
+          >
+            <Icon className="h-5 w-5" />
+            {item.label}
+          </button>
+        );
+      })}
+    </nav>
   );
 
   return (
     <>
       {/* Mobile hamburger */}
-      <div className="lg:hidden fixed top-4 left-4 z-50">
-        <button
-          onClick={() => setMobileOpen(!mobileOpen)}
-          className="p-2 bg-[#1A2E1A] text-white"
-          style={{ borderRadius: 0 }}
-        >
-          {mobileOpen ? <X size={20} /> : <Menu size={20} />}
-        </button>
-      </div>
+      <button
+        onClick={() => setMobileOpen(!mobileOpen)}
+        className="fixed left-4 top-4 z-50 flex h-10 w-10 items-center justify-center bg-[#E85D24] text-white lg:hidden"
+      >
+        {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+      </button>
 
       {/* Mobile overlay */}
-      <AnimatePresence>
-        {mobileOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="lg:hidden fixed inset-0 bg-black/50 z-40"
-            onClick={() => setMobileOpen(false)}
-          />
-        )}
-      </AnimatePresence>
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-black/50 lg:hidden"
+          onClick={() => setMobileOpen(false)}
+        />
+      )}
 
-      {/* Mobile sidebar drawer */}
-      <AnimatePresence>
-        {mobileOpen && (
-          <motion.aside
-            initial={{ x: -240 }}
-            animate={{ x: 0 }}
-            exit={{ x: -240 }}
-            transition={{ type: 'tween', duration: 0.2 }}
-            className="lg:hidden fixed left-0 top-0 h-full w-[240px] bg-[#1A2E1A] z-50"
-            style={{ borderRadius: 0 }}
-          >
-            {sidebarContent}
-          </motion.aside>
-        )}
-      </AnimatePresence>
-
-      {/* Desktop sidebar */}
+      {/* Sidebar */}
       <aside
-        className="hidden lg:flex flex-col w-[240px] h-screen sticky top-0 bg-[#1A2E1A]"
-        style={{ borderRadius: 0 }}
+        className={`fixed left-0 top-0 z-40 h-full w-[240px] bg-[#1A2E1A] transition-transform lg:static lg:translate-x-0 ${
+          mobileOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
       >
-        {sidebarContent}
+        <div className="flex h-16 items-center border-b border-white/10 px-6">
+          <span className="font-['DM Sans'] text-sm font-semibold uppercase tracking-[0.1em] text-white">
+            ZIKUYAMO <span className="text-[#E85D24]">ADMIN</span>
+          </span>
+        </div>
+        {nav}
       </aside>
     </>
   );

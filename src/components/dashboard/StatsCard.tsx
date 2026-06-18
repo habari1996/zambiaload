@@ -1,41 +1,29 @@
 import type { LucideIcon } from 'lucide-react';
+import { TrendingUp, TrendingDown } from 'lucide-react';
 
 interface StatsCardProps {
-  icon: LucideIcon;
-  value: string | number;
   label: string;
-  trend?: {
-    direction: 'up' | 'down';
-    value: string;
-  };
+  value: string;
+  icon: LucideIcon;
+  trend?: number;
 }
 
-export default function StatsCard({ icon: Icon, value, label, trend }: StatsCardProps) {
+export default function StatsCard({ label, value, icon: Icon, trend }: StatsCardProps) {
   return (
-    <div
-      className="bg-[#1A2E1A] p-5 text-white border border-white/10"
-      style={{ borderRadius: 0 }}
-    >
-      <div className="flex items-start justify-between mb-3">
-        <div className="p-2 bg-white/10">
-          <Icon size={20} className="text-[#E85D24]" />
-        </div>
-        {trend && (
-          <span
-            className={`text-xs font-mono ${
-              trend.direction === 'up' ? 'text-green-400' : 'text-red-400'
-            }`}
-          >
-            {trend.direction === 'up' ? '+' : '-'}{trend.value}
-          </span>
+    <div className="flex items-center gap-5 rounded-none bg-[#1A2E1A] p-6">
+      <div className="flex h-12 w-12 shrink-0 items-center justify-center bg-white/10">
+        <Icon className="h-6 w-6 text-[#E85D24]" />
+      </div>
+      <div className="min-w-0">
+        <p className="truncate font-['DM Sans'] text-sm text-white/60">{label}</p>
+        <p className="mt-1 font-['Space_Mono'] text-2xl text-white">{value}</p>
+        {trend !== undefined && (
+          <div className={`mt-1 flex items-center gap-1 text-xs ${trend >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+            {trend >= 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
+            <span>{trend >= 0 ? '+' : ''}{trend}%</span>
+          </div>
         )}
       </div>
-      <p className="text-2xl font-bold font-mono tracking-tight mb-1">
-        {value}
-      </p>
-      <p className="text-xs text-white/60 font-sans uppercase tracking-wider">
-        {label}
-      </p>
     </div>
   );
 }

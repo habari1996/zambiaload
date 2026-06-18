@@ -1,840 +1,590 @@
 import { useState, useMemo } from 'react';
-import { motion } from 'framer-motion';
 import {
+  Truck,
+  Users,
+  Wallet,
+  ShieldAlert,
   Search,
   ChevronLeft,
   ChevronRight,
-  Check,
-  X,
 } from 'lucide-react';
 import {
-  LineChart,
-  Line,
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
   BarChart,
   Bar,
   PieChart,
   Pie,
   Cell,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
 } from 'recharts';
-import Sidebar from '@/components/dashboard/Sidebar';
-import type { SidebarTab } from '@/components/dashboard/Sidebar';
 import StatsCard from '@/components/dashboard/StatsCard';
+import Sidebar from '@/components/dashboard/Sidebar';
 import ActivityFeed from '@/components/dashboard/ActivityFeed';
-import { Input } from '@/components/ui/input';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { Switch } from '@/components/ui/switch';
 
-/* ------------------------------------------------------------------ */
-/*  Mock Data                                                         */
-/* ------------------------------------------------------------------ */
+/* ── Mock Data ─────────────────────────────────────────────────────── */
 
-const loadsOverTimeData = Array.from({ length: 30 }, (_, i) => {
-  const day = i + 1;
-  const base = 8 + Math.sin(day / 5) * 4;
-  return {
-    day: `${day}`,
-    loads: Math.max(1, Math.round(base + Math.random() * 8)),
-  };
-});
-
-const topRoutesData = [
-  { route: 'Lusaka → Ndola', revenue: 48500 },
-  { route: 'Kitwe → Lusaka', revenue: 39200 },
-  { route: 'Ndola → Livingstone', revenue: 28400 },
-  { route: 'Lusaka → Solwezi', revenue: 22100 },
-  { route: 'Chipata → Lusaka', revenue: 18300 },
+const loadsOverTime = [
+  { day: '01', loads: 3 }, { day: '02', loads: 5 }, { day: '03', loads: 2 },
+  { day: '04', loads: 7 }, { day: '05', loads: 4 }, { day: '06', loads: 6 },
+  { day: '07', loads: 3 }, { day: '08', loads: 8 }, { day: '09', loads: 5 },
+  { day: '10', loads: 6 }, { day: '11', loads: 4 }, { day: '12', loads: 9 },
+  { day: '13', loads: 7 }, { day: '14', loads: 5 }, { day: '15', loads: 6 },
+  { day: '16', loads: 8 }, { day: '17', loads: 4 }, { day: '18', loads: 7 },
+  { day: '19', loads: 5 }, { day: '20', loads: 9 }, { day: '21', loads: 6 },
+  { day: '22', loads: 8 }, { day: '23', loads: 5 }, { day: '24', loads: 7 },
+  { day: '25', loads: 4 }, { day: '26', loads: 6 }, { day: '27', loads: 8 },
+  { day: '28', loads: 5 }, { day: '29', loads: 7 }, { day: '30', loads: 9 },
 ];
 
-const usersByRoleData = [
-  { name: 'Cargo Owners', value: 64, color: '#E85D24' },
-  { name: 'Hauliers', value: 43, color: '#1A2E1A' },
-  { name: 'Admin', value: 5, color: '#D4E0D1' },
+const routeRevenue = [
+  { route: 'Lusaka-Ndola', revenue: 125000 },
+  { route: 'Lusaka-Kitwe', revenue: 98000 },
+  { route: 'Lusaka-Solwezi', revenue: 87000 },
+  { route: 'Lusaka-Livingstone', revenue: 76000 },
+  { route: 'Lusaka-Chipata', revenue: 64000 },
 ];
 
-const loadStatusData = [
-  { status: 'Open', count: 12 },
-  { status: 'Bidding', count: 8 },
-  { status: 'Assigned', count: 15 },
-  { status: 'In Transit', count: 22 },
-  { status: 'Delivered', count: 48 },
+const usersByRole = [
+  { name: 'Cargo Owners', value: 68, color: '#E85D24' },
+  { name: 'Hauliers', value: 124, color: '#1A2E1A' },
+  { name: 'Admin', value: 8, color: '#D4E0D1' },
 ];
 
-export type ExtendedLoadStatus =
-  | 'Open'
-  | 'Bidding'
-  | 'Assigned'
-  | 'In Transit'
-  | 'Delivered'
-  | 'Cancelled';
+const statusBreakdown = [
+  { status: 'Open', count: 24 },
+  { status: 'Bidding', count: 12 },
+  { status: 'Assigned', count: 8 },
+  { status: 'In Transit', count: 15 },
+  { status: 'Delivered', count: 42 },
+];
 
-interface MockLoad {
+const STATUS_COLORS: Record<string, string> = {
+  open: '#E85D24',
+  bidding: '#3B82F6',
+  assigned: '#8B5CF6',
+  'in_transit': '#F59E0B',
+  delivered: '#10B981',
+  cancelled: '#EF4444',
+};
+
+interface LoadRecord {
   id: string;
-  origin: string;
-  destination: string;
+  route: string;
   material: string;
   weight: number;
   rate: number;
-  status: ExtendedLoadStatus;
+  status: string;
   postedBy: string;
   date: string;
 }
 
-const mockLoads: MockLoad[] = [
-  { id: 'LOAD-1001', origin: 'Lusaka', destination: 'Ndola', material: 'Copper Ore', weight: 32000, rate: 18500, status: 'Delivered', postedBy: 'Mopani Copper Mines', date: '2024-06-14' },
-  { id: 'LOAD-1002', origin: 'Kitwe', destination: 'Lusaka', material: 'Cement', weight: 28000, rate: 15200, status: 'In Transit', postedBy: 'Dangote Cement', date: '2024-06-15' },
-  { id: 'LOAD-1003', origin: 'Livingstone', destination: 'Solwezi', material: 'Maize', weight: 25000, rate: 22100, status: 'Assigned', postedBy: 'Zambia Grain Co.', date: '2024-06-16' },
-  { id: 'LOAD-1004', origin: 'Ndola', destination: 'Chipata', material: 'Fertilizer', weight: 30000, rate: 19800, status: 'Bidding', postedBy: 'Nitrogen Chemicals', date: '2024-06-17' },
-  { id: 'LOAD-1005', origin: 'Lusaka', destination: 'Mongu', material: 'Building Supplies', weight: 18000, rate: 16400, status: 'Open', postedBy: 'Lafarge Zambia', date: '2024-06-18' },
-  { id: 'LOAD-1006', origin: 'Solwezi', destination: 'Lusaka', material: 'Copper Cathodes', weight: 35000, rate: 28500, status: 'In Transit', postedBy: 'First Quantum', date: '2024-06-18' },
-  { id: 'LOAD-1007', origin: 'Chipata', destination: 'Lusaka', material: 'Soybeans', weight: 22000, rate: 14300, status: 'Delivered', postedBy: 'Eastern Province Farmers', date: '2024-06-13' },
-  { id: 'LOAD-1008', origin: 'Lusaka', destination: 'Livingstone', material: 'Fuel', weight: 40000, rate: 19200, status: 'Assigned', postedBy: 'PUMA Energy', date: '2024-06-17' },
-  { id: 'LOAD-1009', origin: 'Mansa', destination: 'Ndola', material: 'Salt', weight: 26000, rate: 9800, status: 'Delivered', postedBy: 'National Milling', date: '2024-06-12' },
-  { id: 'LOAD-1010', origin: 'Lusaka', destination: 'Kasama', material: 'Steel Rods', weight: 33000, rate: 25400, status: 'Bidding', postedBy: 'Trade Kings', date: '2024-06-16' },
-  { id: 'LOAD-1011', origin: 'Ndola', destination: 'Kitwe', material: 'Sugar', weight: 24000, rate: 7600, status: 'Open', postedBy: 'Zambia Sugar', date: '2024-06-18' },
-  { id: 'LOAD-1012', origin: 'Kitwe', destination: 'Mansa', material: 'Machinery Parts', weight: 15000, rate: 18700, status: 'In Transit', postedBy: 'Kalumbila Mines', date: '2024-06-15' },
-  { id: 'LOAD-1013', origin: 'Livingstone', destination: 'Lusaka', material: 'Tobacco', weight: 20000, rate: 16500, status: 'Cancelled', postedBy: 'Tobacco Board of ZM', date: '2024-06-11' },
-  { id: 'LOAD-1014', origin: 'Lusaka', destination: 'Solwezi', material: 'Electronics', weight: 8000, rate: 22300, status: 'Assigned', postedBy: 'Samsung Zambia', date: '2024-06-17' },
-  { id: 'LOAD-1015', origin: 'Mongu', destination: 'Lusaka', material: 'Fish', weight: 12000, rate: 13100, status: 'Open', postedBy: 'Zambezi Fisheries', date: '2024-06-18' },
+const loadsData: LoadRecord[] = [
+  { id: 'LD-240601', route: 'Lusaka → Ndola', material: 'Cement', weight: 30, rate: 4500, status: 'open', postedBy: 'Lafarge Zambia', date: '2026-06-17' },
+  { id: 'LD-240602', route: 'Kitwe → Lusaka', material: 'Copper Ore', weight: 28, rate: 5200, status: 'bidding', postedBy: 'Mopani Copper', date: '2026-06-17' },
+  { id: 'LD-240603', route: 'Lusaka → Livingstone', material: 'Building Materials', weight: 22, rate: 6100, status: 'assigned', postedBy: 'BuildZambia Ltd', date: '2026-06-16' },
+  { id: 'LD-240604', route: 'Ndola → Mansa', material: 'Hardware', weight: 8, rate: 3800, status: 'open', postedBy: 'Trade Kings', date: '2026-06-16' },
+  { id: 'LD-240605', route: 'Chingola → Lusaka', material: 'Copper Cathode', weight: 25, rate: 4900, status: 'in_transit', postedBy: 'Konkola Copper', date: '2026-06-15' },
+  { id: 'LD-240606', route: 'Lusaka → Chipata', material: 'Maize', weight: 15, rate: 5800, status: 'open', postedBy: 'ZamSeed Co.', date: '2026-06-15' },
+  { id: 'LD-240607', route: 'Livingstone → Lusaka', material: 'Tourism Supplies', weight: 5, rate: 4500, status: 'delivered', postedBy: 'AVANI Hotels', date: '2026-06-14' },
+  { id: 'LD-240608', route: 'Mongu → Lusaka', material: 'Rice', weight: 20, rate: 6800, status: 'bidding', postedBy: 'Western Rice Mill', date: '2026-06-14' },
+  { id: 'LD-240609', route: 'Kasama → Lusaka', material: 'Beans', weight: 15, rate: 8200, status: 'open', postedBy: 'Northern Agro', date: '2026-06-13' },
+  { id: 'LD-240610', route: 'Kabwe → Lusaka', material: 'Limestone', weight: 30, rate: 2800, status: 'in_transit', postedBy: 'Lime Zambia', date: '2026-06-13' },
+  { id: 'LD-240611', route: 'Solwezi → Lusaka', material: 'Copper Ore', weight: 35, rate: 7200, status: 'assigned', postedBy: 'Kansanshi Mining', date: '2026-06-12' },
+  { id: 'LD-240612', route: 'Mazabuka → Lusaka', material: 'Sugar', weight: 25, rate: 3100, status: 'delivered', postedBy: 'Zambia Sugar', date: '2026-06-12' },
+  { id: 'LD-240613', route: 'Lusaka → Kasama', material: 'Diesel', weight: 24, rate: 9500, status: 'open', postedBy: 'PUMA Energy', date: '2026-06-11' },
+  { id: 'LD-240614', route: 'Chipata → Lusaka', material: 'Soya', weight: 18, rate: 5600, status: 'delivered', postedBy: 'Eastern Soya', date: '2026-06-11' },
+  { id: 'LD-240615', route: 'Lusaka → Mongu', material: 'Steel', weight: 22, rate: 7100, status: 'cancelled', postedBy: 'ZamSteel Ltd', date: '2026-06-10' },
 ];
 
-export type UserRoleLabel = 'Cargo Owner' | 'Haulier' | 'Admin';
-
-interface MockUser {
+interface UserRecord {
   id: string;
   name: string;
   company: string;
-  role: UserRoleLabel;
+  role: string;
   phone: string;
   location: string;
   verified: boolean;
   joined: string;
 }
 
-const mockUsers: MockUser[] = [
-  { id: 'USR-001', name: 'John Mwansa', company: 'Lusaka Haulage Ltd', role: 'Haulier', phone: '+260 96 1234567', location: 'Lusaka', verified: true, joined: '2024-01-15' },
-  { id: 'USR-002', name: 'Sarah Banda', company: 'Copperbelt Transport', role: 'Haulier', phone: '+260 97 2345678', location: 'Kitwe', verified: true, joined: '2024-02-03' },
-  { id: 'USR-003', name: 'Emmanuel Phiri', company: 'Phiri Logistics', role: 'Cargo Owner', phone: '+260 95 3456789', location: 'Ndola', verified: false, joined: '2024-03-10' },
-  { id: 'USR-004', name: 'Grace Tembo', company: 'Eastern Hauliers', role: 'Haulier', phone: '+260 96 4567890', location: 'Chipata', verified: true, joined: '2024-01-28' },
-  { id: 'USR-005', name: 'David Zulu', company: 'Zulu Trading', role: 'Cargo Owner', phone: '+260 97 5678901', location: 'Livingstone', verified: true, joined: '2024-02-20' },
-  { id: 'USR-006', name: 'Chileshe Mutale', company: 'North West Carriers', role: 'Haulier', phone: '+260 95 6789012', location: 'Solwezi', verified: false, joined: '2024-04-05' },
-  { id: 'USR-007', name: 'Mary Kapenda', company: 'Kapenda Farms', role: 'Cargo Owner', phone: '+260 96 7890123', location: 'Mongu', verified: true, joined: '2023-12-18' },
-  { id: 'USR-008', name: 'Peter Lungu', company: 'Lungu Bros Transport', role: 'Haulier', phone: '+260 97 8901234', location: 'Lusaka', verified: true, joined: '2024-03-22' },
-  { id: 'USR-009', name: 'Joseph Bwalya', company: 'Zambia Grain Co.', role: 'Cargo Owner', phone: '+260 95 9012345', location: 'Lusaka', verified: true, joined: '2023-11-08' },
-  { id: 'USR-010', name: 'Alice Mbewe', company: 'Admin', role: 'Admin', phone: '+260 96 0123456', location: 'Lusaka', verified: true, joined: '2023-10-01' },
+const usersData: UserRecord[] = [
+  { id: 'U001', name: 'John Mwansa', company: 'Lusaka Haulage Ltd', role: 'Haulier', phone: '+260 97 123 4567', location: 'Lusaka', verified: true, joined: '2025-03-15' },
+  { id: 'U002', name: 'Sarah Banda', company: 'Copperbelt Transport', role: 'Haulier', phone: '+260 96 234 5678', location: 'Ndola', verified: true, joined: '2025-04-22' },
+  { id: 'U003', name: 'Emmanuel Phiri', company: 'Phiri Logistics', role: 'Cargo Owner', phone: '+260 95 345 6789', location: 'Kitwe', verified: false, joined: '2025-05-10' },
+  { id: 'U004', name: 'Grace Tembo', company: 'Eastern Haulage', role: 'Haulier', phone: '+260 97 456 7890', location: 'Chipata', verified: true, joined: '2025-06-01' },
+  { id: 'U005', name: 'David Zulu', company: 'Zulu Construction', role: 'Cargo Owner', phone: '+260 96 567 8901', location: 'Lusaka', verified: true, joined: '2025-06-18' },
+  { id: 'U006', name: 'Mary Lungu', company: 'Northern Freight', role: 'Haulier', phone: '+260 95 678 9012', location: 'Kasama', verified: false, joined: '2025-07-05' },
+  { id: 'U007', name: 'Peter Nkhoma', company: 'Nkhoma Cement', role: 'Cargo Owner', phone: '+260 97 789 0123', location: 'Kabwe', verified: true, joined: '2025-07-20' },
+  { id: 'U008', name: 'Esther Mulenga', company: 'Mulenga Transport', role: 'Haulier', phone: '+260 96 890 1234', location: 'Livingstone', verified: true, joined: '2025-08-12' },
+  { id: 'U009', name: 'James Bwalya', company: 'Solwezi Logistics', role: 'Cargo Owner', phone: '+260 95 901 2345', location: 'Solwezi', verified: false, joined: '2025-09-01' },
+  { id: 'U010', name: 'Cecilia Kapambwe', company: 'Kapambwe Haulage', role: 'Haulier', phone: '+260 97 012 3456', location: 'Mongu', verified: true, joined: '2025-09-25' },
 ];
 
-const activityItems = [
-  { id: 'ACT-1', type: 'load' as const, description: 'New load: Lusaka → Ndola (Copper Ore, 32t)', timestamp: '2m ago' },
-  { id: 'ACT-2', type: 'bid' as const, description: 'Bid accepted on #LOAD-1008 — Peter Lungu', timestamp: '15m ago' },
-  { id: 'ACT-3', type: 'verify' as const, description: 'User verified: Chileshe Mutale', timestamp: '32m ago' },
-  { id: 'ACT-4', type: 'payment' as const, description: 'Payment received: ZMW 18,500 — LOAD-1001', timestamp: '1h ago' },
-  { id: 'ACT-5', type: 'alert' as const, description: 'LOAD-1013 cancelled by shipper', timestamp: '2h ago' },
-  { id: 'ACT-6', type: 'load' as const, description: 'New load: Mongu → Lusaka (Fish, 12t)', timestamp: '3h ago' },
-  { id: 'ACT-7', type: 'review' as const, description: '5-star review from David Zulu for Sarah Banda', timestamp: '4h ago' },
-  { id: 'ACT-8', type: 'message' as const, description: 'Dispute raised on LOAD-1006 delivery', timestamp: '5h ago' },
+const activities = [
+  { id: 'a1', type: 'load' as const, message: 'New load posted: Lusaka → Ndola, 30t Cement', time: '5 min ago' },
+  { id: 'a2', type: 'bid' as const, message: 'Bid accepted on load #LD-240603 (ZMW 6,100)', time: '12 min ago' },
+  { id: 'a3', type: 'user' as const, message: 'User verified: John Mwansa (Lusaka Haulage)', time: '28 min ago' },
+  { id: 'a4', type: 'payment' as const, message: 'Payment released: ZMW 5,400 for load #LD-240607', time: '1 hr ago' },
+  { id: 'a5', type: 'delivery' as const, message: 'Load delivered: Livingstone → Lusaka, Tourism Supplies', time: '2 hrs ago' },
+  { id: 'a6', type: 'load' as const, message: 'Urgent load posted: Lusaka → Solwezi, 20t Fertilizer', time: '3 hrs ago' },
+  { id: 'a7', type: 'user' as const, message: 'New haulier registered: Grace Tembo (Eastern Haulage)', time: '4 hrs ago' },
+  { id: 'a8', type: 'alert' as const, message: 'Dispute raised on load #LD-240615 (ZMW 7,100)', time: '5 hrs ago' },
 ];
 
-/* ------------------------------------------------------------------ */
-/*  Status Badge Helpers                                              */
-/* ------------------------------------------------------------------ */
-
-const statusColors: Record<ExtendedLoadStatus, string> = {
-  Open: '#E85D24',
-  Bidding: '#2563EB',
-  Assigned: '#7C3AED',
-  'In Transit': '#D97706',
-  Delivered: '#16A34A',
-  Cancelled: '#DC2626',
-};
-
-const statusBg: Record<ExtendedLoadStatus, string> = {
-  Open: '#E85D2415',
-  Bidding: '#2563EB15',
-  Assigned: '#7C3AED15',
-  'In Transit': '#D9770615',
-  Delivered: '#16A34A15',
-  Cancelled: '#DC262615',
-};
-
-function StatusBadge({ status }: { status: ExtendedLoadStatus }) {
-  return (
-    <span
-      className="inline-block px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider"
-      style={{
-        backgroundColor: statusBg[status],
-        color: statusColors[status],
-        borderRadius: 0,
-      }}
-    >
-      {status}
-    </span>
-  );
-}
-
-const roleColors: Record<UserRoleLabel, string> = {
-  'Cargo Owner': '#E85D24',
-  Haulier: '#1A2E1A',
-  Admin: '#7C3AED',
-};
-
-const roleBg: Record<UserRoleLabel, string> = {
-  'Cargo Owner': '#E85D2415',
-  Haulier: '#1A2E1A15',
-  Admin: '#7C3AED15',
-};
-
-function RoleBadge({ role }: { role: UserRoleLabel }) {
-  return (
-    <span
-      className="inline-block px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider"
-      style={{
-        backgroundColor: roleBg[role],
-        color: roleColors[role],
-        borderRadius: 0,
-      }}
-    >
-      {role}
-    </span>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/*  Pagination Hook                                                   */
-/* ------------------------------------------------------------------ */
-
-function usePagination<T>(items: T[], pageSize: number) {
-  const [page, setPage] = useState(1);
-  const totalPages = Math.ceil(items.length / pageSize);
-  const paginated = items.slice((page - 1) * pageSize, page * pageSize);
-  return { page, setPage, totalPages, paginated };
-}
-
-/* ------------------------------------------------------------------ */
-/*  Custom Chart Tooltip                                              */
-/* ------------------------------------------------------------------ */
-
-const CustomTooltip = ({ active, payload, label }: any) => {
-  if (active && payload && payload.length) {
-    return (
-      <div
-        className="bg-white border border-black/10 px-3 py-2 shadow-lg"
-        style={{ borderRadius: 0 }}
-      >
-        {label && <p className="text-xs text-[#1A2E1A]/60 font-mono mb-1">{label}</p>}
-        {payload.map((p: any, i: number) => (
-          <p key={i} className="text-sm font-semibold text-[#1A2E1A]">
-            {p.name}: {p.value.toLocaleString()}
-          </p>
-        ))}
-      </div>
-    );
-  }
-  return null;
-};
-
-/* ================================================================== */
-/*  MAIN DASHBOARD COMPONENT                                          */
-/* ================================================================== */
+/* ── Dashboard ─────────────────────────────────────────────────────── */
 
 export default function Dashboard() {
-  const [activeTab, setActiveTab] = useState<SidebarTab>('overview');
+  const [activeTab, setActiveTab] = useState('overview');
+
+  /* Loads table state */
+  const [loadSearch, setLoadSearch] = useState('');
+  const [loadStatusFilter, setLoadStatusFilter] = useState('all');
+  const [loadPage, setLoadPage] = useState(1);
+  const LOADS_PER_PAGE = 10;
+
+  /* Users table state */
+  const [userSearch, setUserSearch] = useState('');
+  const [userRoleFilter, setUserRoleFilter] = useState('all');
+  const [userPage, setUserPage] = useState(1);
+  const USERS_PER_PAGE = 10;
+
+  const filteredLoads = useMemo(() => {
+    let data = [...loadsData];
+    if (loadSearch) {
+      const q = loadSearch.toLowerCase();
+      data = data.filter(
+        (l) =>
+          l.route.toLowerCase().includes(q) ||
+          l.material.toLowerCase().includes(q) ||
+          l.id.toLowerCase().includes(q)
+      );
+    }
+    if (loadStatusFilter !== 'all') {
+      data = data.filter((l) => l.status === loadStatusFilter);
+    }
+    return data;
+  }, [loadSearch, loadStatusFilter]);
+
+  const filteredUsers = useMemo(() => {
+    let data = [...usersData];
+    if (userSearch) {
+      const q = userSearch.toLowerCase();
+      data = data.filter(
+        (u) =>
+          u.name.toLowerCase().includes(q) ||
+          u.company.toLowerCase().includes(q)
+      );
+    }
+    if (userRoleFilter !== 'all') {
+      data = data.filter((u) => u.role.toLowerCase() === userRoleFilter.toLowerCase());
+    }
+    return data;
+  }, [userSearch, userRoleFilter]);
+
+  const paginatedLoads = useMemo(() => {
+    const start = (loadPage - 1) * LOADS_PER_PAGE;
+    return filteredLoads.slice(start, start + LOADS_PER_PAGE);
+  }, [filteredLoads, loadPage]);
+
+  const paginatedUsers = useMemo(() => {
+    const start = (userPage - 1) * USERS_PER_PAGE;
+    return filteredUsers.slice(start, start + USERS_PER_PAGE);
+  }, [filteredUsers, userPage]);
+
+  const totalLoadPages = Math.ceil(filteredLoads.length / LOADS_PER_PAGE);
+  const totalUserPages = Math.ceil(filteredUsers.length / USERS_PER_PAGE);
 
   return (
     <div className="flex min-h-screen bg-[#F7F2EA]">
       <Sidebar activeTab={activeTab} onTabChange={setActiveTab} />
 
-      {/* Main Content */}
-      <main className="flex-1 min-w-0 overflow-auto">
-        {/* Top bar */}
-        <div className="sticky top-0 z-30 bg-[#F7F2EA]/95 backdrop-blur-sm border-b border-black/[0.06] px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <h2 className="text-lg font-bold text-[#1A2E1A] capitalize font-sans">
-              {activeTab === 'overview' ? 'Dashboard Overview' : activeTab}
-            </h2>
-          </div>
-          <p className="text-xs font-mono text-[#1A2E1A]/40">
-            {new Date().toLocaleDateString('en-ZM', {
-              weekday: 'long',
-              year: 'numeric',
-              month: 'long',
-              day: 'numeric',
-            })}
+      <main className="flex-1 overflow-auto p-6 lg:p-10">
+        {/* Header */}
+        <div className="mb-8">
+          <h1 className="font-['DM Sans'] text-3xl font-medium text-[#1A2E1A]">
+            {activeTab === 'overview' && 'Dashboard Overview'}
+            {activeTab === 'loads' && 'Load Management'}
+            {activeTab === 'users' && 'User Management'}
+            {activeTab === 'analytics' && 'Analytics'}
+          </h1>
+          <p className="mt-2 text-sm text-[#1A2E1A]/50">
+            ZambiaLoad admin panel — manage loads, users, and track performance
           </p>
         </div>
 
-        <div className="p-6">
-          {activeTab === 'overview' && <OverviewTab />}
-          {activeTab === 'loads' && <LoadsTab />}
-          {activeTab === 'users' && <UsersTab />}
-          {activeTab === 'analytics' && <AnalyticsTab />}
-        </div>
+        {/* ── Overview Tab ── */}
+        {activeTab === 'overview' && (
+          <div className="space-y-8">
+            {/* Stats */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <StatsCard label="Total Loads" value="24" icon={Truck} trend={12} />
+              <StatsCard label="Active Hauliers" value="124" icon={Users} trend={8} />
+              <StatsCard label="Revenue (ZMW)" value="1,284,500" icon={Wallet} trend={15} />
+              <StatsCard label="Pending Verifications" value="6" icon={ShieldAlert} trend={-3} />
+            </div>
+
+            {/* Charts + Activity */}
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+              {/* Charts area */}
+              <div className="xl:col-span-2 space-y-6">
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                  {/* Loads Over Time */}
+                  <div className="border border-black/5 bg-white p-5">
+                    <h3 className="mb-4 font-['DM Sans'] text-sm font-medium text-[#1A2E1A]">
+                      Loads Over Time
+                    </h3>
+                    <ResponsiveContainer width="100%" height={200}>
+                      <AreaChart data={loadsOverTime}>
+                        <defs>
+                          <linearGradient id="loadsGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="#E85D24" stopOpacity={0.2} />
+                            <stop offset="100%" stopColor="#E85D24" stopOpacity={0} />
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#eee" />
+                        <XAxis dataKey="day" tick={{ fontSize: 11, fill: '#999' }} axisLine={false} tickLine={false} />
+                        <YAxis tick={{ fontSize: 11, fill: '#999' }} axisLine={false} tickLine={false} />
+                        <Tooltip
+                          contentStyle={{ border: 'none', borderRadius: 0, fontSize: 12, boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
+                        />
+                        <Area type="monotone" dataKey="loads" stroke="#E85D24" fill="url(#loadsGrad)" strokeWidth={2} />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </div>
+
+                  {/* Top Routes */}
+                  <div className="border border-black/5 bg-white p-5">
+                    <h3 className="mb-4 font-['DM Sans'] text-sm font-medium text-[#1A2E1A]">
+                      Top Routes by Revenue
+                    </h3>
+                    <ResponsiveContainer width="100%" height={200}>
+                      <BarChart data={routeRevenue} layout="vertical">
+                        <CartesianGrid strokeDasharray="3 3" stroke="#eee" />
+                        <XAxis type="number" tick={{ fontSize: 11, fill: '#999' }} axisLine={false} tickLine={false} />
+                        <YAxis dataKey="route" type="category" tick={{ fontSize: 11, fill: '#666' }} axisLine={false} tickLine={false} width={110} />
+                        <Tooltip
+                          contentStyle={{ border: 'none', borderRadius: 0, fontSize: 12 }}
+                          formatter={(v: number) => [`ZMW ${v.toLocaleString()}`, 'Revenue']}
+                        />
+                        <Bar dataKey="revenue" fill="#1A2E1A" radius={[0, 2, 2, 0]} barSize={20} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+
+                  {/* Users by Role */}
+                  <div className="border border-black/5 bg-white p-5">
+                    <h3 className="mb-4 font-['DM Sans'] text-sm font-medium text-[#1A2E1A]">
+                      Users by Role
+                    </h3>
+                    <ResponsiveContainer width="100%" height={200}>
+                      <PieChart>
+                        <Pie data={usersByRole} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={70} label={({ name, value }) => `${name}: ${value}`}>
+                          {usersByRole.map((_entry, i) => (
+                            <Cell key={i} fill={usersByRole[i].color} />
+                          ))}
+                        </Pie>
+                        <Tooltip contentStyle={{ border: 'none', borderRadius: 0, fontSize: 12 }} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </div>
+
+                  {/* Status Breakdown */}
+                  <div className="border border-black/5 bg-white p-5">
+                    <h3 className="mb-4 font-['DM Sans'] text-sm font-medium text-[#1A2E1A]">
+                      Load Status Breakdown
+                    </h3>
+                    <ResponsiveContainer width="100%" height={200}>
+                      <BarChart data={statusBreakdown}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#eee" />
+                        <XAxis dataKey="status" tick={{ fontSize: 11, fill: '#666' }} axisLine={false} tickLine={false} />
+                        <YAxis tick={{ fontSize: 11, fill: '#999' }} axisLine={false} tickLine={false} />
+                        <Tooltip contentStyle={{ border: 'none', borderRadius: 0, fontSize: 12 }} />
+                        <Bar dataKey="count" radius={[2, 2, 0, 0]} barSize={32}>
+                          {statusBreakdown.map((_entry, i) => (
+                            <Cell key={i} fill={Object.values(STATUS_COLORS)[i] || '#999'} />
+                          ))}
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              </div>
+
+              {/* Activity Feed */}
+              <div className="border border-black/5 bg-white p-5">
+                <h3 className="mb-4 font-['DM Sans'] text-sm font-medium text-[#1A2E1A]">
+                  Recent Activity
+                </h3>
+                <ActivityFeed activities={activities} />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ── Loads Tab ── */}
+        {activeTab === 'loads' && (
+          <div className="space-y-4">
+            {/* Filters */}
+            <div className="flex flex-wrap gap-3">
+              <div className="relative flex-1 min-w-[240px]">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#1A2E1A]/30" />
+                <input
+                  type="text"
+                  placeholder="Search by route, material, or ID..."
+                  value={loadSearch}
+                  onChange={(e) => { setLoadSearch(e.target.value); setLoadPage(1); }}
+                  className="w-full border border-black/10 bg-white py-2.5 pl-10 pr-4 text-sm text-[#1A2E1A] placeholder:text-[#1A2E1A]/30 focus:border-[#E85D24] focus:outline-none"
+                />
+              </div>
+              <select
+                value={loadStatusFilter}
+                onChange={(e) => { setLoadStatusFilter(e.target.value); setLoadPage(1); }}
+                className="border border-black/10 bg-white px-4 py-2.5 text-sm text-[#1A2E1A] focus:border-[#E85D24] focus:outline-none"
+              >
+                <option value="all">All Statuses</option>
+                <option value="open">Open</option>
+                <option value="bidding">Bidding</option>
+                <option value="assigned">Assigned</option>
+                <option value="in_transit">In Transit</option>
+                <option value="delivered">Delivered</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </div>
+
+            {/* Table */}
+            <div className="overflow-x-auto border border-black/5 bg-white">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-black/5 bg-[#F7F2EA]">
+                    <th className="px-4 py-3 font-['DM_Sans'] font-medium text-[#1A2E1A]/60">ID</th>
+                    <th className="px-4 py-3 font-['DM_Sans'] font-medium text-[#1A2E1A]/60">Route</th>
+                    <th className="px-4 py-3 font-['DM_Sans'] font-medium text-[#1A2E1A]/60">Material</th>
+                    <th className="px-4 py-3 font-['DM_Sans'] font-medium text-[#1A2E1A]/60">Weight</th>
+                    <th className="px-4 py-3 font-['DM_Sans'] font-medium text-[#1A2E1A]/60">Rate</th>
+                    <th className="px-4 py-3 font-['DM_Sans'] font-medium text-[#1A2E1A]/60">Status</th>
+                    <th className="px-4 py-3 font-['DM_Sans'] font-medium text-[#1A2E1A]/60">Posted By</th>
+                    <th className="px-4 py-3 font-['DM_Sans'] font-medium text-[#1A2E1A]/60">Date</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {paginatedLoads.map((load) => (
+                    <tr key={load.id} className="border-b border-black/3 hover:bg-[#F7F2EA]/50 transition-colors">
+                      <td className="px-4 py-3 font-['Space_Mono'] text-xs">{load.id}</td>
+                      <td className="px-4 py-3">{load.route}</td>
+                      <td className="px-4 py-3">{load.material}</td>
+                      <td className="px-4 py-3">{load.weight}t</td>
+                      <td className="px-4 py-3 font-['Space_Mono']">ZMW {load.rate.toLocaleString()}</td>
+                      <td className="px-4 py-3">
+                        <span
+                          className="px-2 py-1 text-xs font-medium text-white"
+                          style={{ backgroundColor: STATUS_COLORS[load.status] || '#999' }}
+                        >
+                          {load.status.replace('_', ' ')}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-[#1A2E1A]/70">{load.postedBy}</td>
+                      <td className="px-4 py-3 text-[#1A2E1A]/50">{load.date}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Pagination */}
+            <div className="flex items-center justify-between">
+              <p className="text-sm text-[#1A2E1A]/50">
+                Showing {paginatedLoads.length} of {filteredLoads.length} loads
+              </p>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setLoadPage((p) => Math.max(1, p - 1))}
+                  disabled={loadPage === 1}
+                  className="flex h-8 w-8 items-center justify-center border border-black/10 bg-white text-[#1A2E1A] disabled:opacity-30 hover:bg-[#F7F2EA]"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <span className="text-sm text-[#1A2E1A]/60">
+                  Page {loadPage} of {totalLoadPages}
+                </span>
+                <button
+                  onClick={() => setLoadPage((p) => Math.min(totalLoadPages, p + 1))}
+                  disabled={loadPage === totalLoadPages}
+                  className="flex h-8 w-8 items-center justify-center border border-black/10 bg-white text-[#1A2E1A] disabled:opacity-30 hover:bg-[#F7F2EA]"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ── Users Tab ── */}
+        {activeTab === 'users' && (
+          <div className="space-y-4">
+            {/* Filters */}
+            <div className="flex flex-wrap gap-3">
+              <div className="relative flex-1 min-w-[240px]">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#1A2E1A]/30" />
+                <input
+                  type="text"
+                  placeholder="Search by name or company..."
+                  value={userSearch}
+                  onChange={(e) => { setUserSearch(e.target.value); setUserPage(1); }}
+                  className="w-full border border-black/10 bg-white py-2.5 pl-10 pr-4 text-sm text-[#1A2E1A] placeholder:text-[#1A2E1A]/30 focus:border-[#E85D24] focus:outline-none"
+                />
+              </div>
+              <select
+                value={userRoleFilter}
+                onChange={(e) => { setUserRoleFilter(e.target.value); setUserPage(1); }}
+                className="border border-black/10 bg-white px-4 py-2.5 text-sm text-[#1A2E1A] focus:border-[#E85D24] focus:outline-none"
+              >
+                <option value="all">All Roles</option>
+                <option value="Haulier">Haulier</option>
+                <option value="Cargo Owner">Cargo Owner</option>
+              </select>
+            </div>
+
+            {/* Table */}
+            <div className="overflow-x-auto border border-black/5 bg-white">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-black/5 bg-[#F7F2EA]">
+                    <th className="px-4 py-3 font-['DM_Sans'] font-medium text-[#1A2E1A]/60">Name</th>
+                    <th className="px-4 py-3 font-['DM_Sans'] font-medium text-[#1A2E1A]/60">Company</th>
+                    <th className="px-4 py-3 font-['DM_Sans'] font-medium text-[#1A2E1A]/60">Role</th>
+                    <th className="px-4 py-3 font-['DM_Sans'] font-medium text-[#1A2E1A]/60">Phone</th>
+                    <th className="px-4 py-3 font-['DM_Sans'] font-medium text-[#1A2E1A]/60">Location</th>
+                    <th className="px-4 py-3 font-['DM_Sans'] font-medium text-[#1A2E1A]/60">Verified</th>
+                    <th className="px-4 py-3 font-['DM_Sans'] font-medium text-[#1A2E1A]/60">Joined</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {paginatedUsers.map((user) => (
+                    <tr key={user.id} className="border-b border-black/3 hover:bg-[#F7F2EA]/50 transition-colors">
+                      <td className="px-4 py-3 font-medium text-[#1A2E1A]">{user.name}</td>
+                      <td className="px-4 py-3 text-[#1A2E1A]/70">{user.company}</td>
+                      <td className="px-4 py-3">
+                        <span className={`px-2 py-1 text-xs font-medium ${
+                          user.role === 'Haulier'
+                            ? 'bg-[#1A2E1A] text-white'
+                            : 'bg-[#E85D24]/10 text-[#E85D24]'
+                        }`}>
+                          {user.role}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 font-['Space_Mono'] text-xs">{user.phone}</td>
+                      <td className="px-4 py-3">{user.location}</td>
+                      <td className="px-4 py-3">
+                        <span className={`inline-flex h-2.5 w-2.5 ${user.verified ? 'bg-emerald-500' : 'bg-amber-400'}`} />
+                      </td>
+                      <td className="px-4 py-3 text-[#1A2E1A]/50">{user.joined}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Pagination */}
+            <div className="flex items-center justify-between">
+              <p className="text-sm text-[#1A2E1A]/50">
+                Showing {paginatedUsers.length} of {filteredUsers.length} users
+              </p>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setUserPage((p) => Math.max(1, p - 1))}
+                  disabled={userPage === 1}
+                  className="flex h-8 w-8 items-center justify-center border border-black/10 bg-white text-[#1A2E1A] disabled:opacity-30 hover:bg-[#F7F2EA]"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <span className="text-sm text-[#1A2E1A]/60">
+                  Page {userPage} of {totalUserPages}
+                </span>
+                <button
+                  onClick={() => setUserPage((p) => Math.min(totalUserPages, p + 1))}
+                  disabled={userPage === totalUserPages}
+                  className="flex h-8 w-8 items-center justify-center border border-black/10 bg-white text-[#1A2E1A] disabled:opacity-30 hover:bg-[#F7F2EA]"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ── Analytics Tab ── */}
+        {activeTab === 'analytics' && (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <div className="border border-black/5 bg-white p-6">
+              <h3 className="mb-6 font-['DM_Sans'] text-sm font-medium text-[#1A2E1A]">Loads Over Time</h3>
+              <ResponsiveContainer width="100%" height={320}>
+                <AreaChart data={loadsOverTime}>
+                  <defs>
+                    <linearGradient id="loadsGrad2" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#E85D24" stopOpacity={0.2} />
+                      <stop offset="100%" stopColor="#E85D24" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#eee" />
+                  <XAxis dataKey="day" tick={{ fontSize: 12, fill: '#999' }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 12, fill: '#999' }} axisLine={false} tickLine={false} />
+                  <Tooltip contentStyle={{ border: 'none', borderRadius: 0, boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }} />
+                  <Area type="monotone" dataKey="loads" stroke="#E85D24" fill="url(#loadsGrad2)" strokeWidth={2} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+
+            <div className="border border-black/5 bg-white p-6">
+              <h3 className="mb-6 font-['DM_Sans'] text-sm font-medium text-[#1A2E1A]">Top Routes by Revenue</h3>
+              <ResponsiveContainer width="100%" height={320}>
+                <BarChart data={routeRevenue} layout="vertical">
+                  <CartesianGrid strokeDasharray="3 3" stroke="#eee" />
+                  <XAxis type="number" tick={{ fontSize: 12, fill: '#999' }} axisLine={false} tickLine={false} />
+                  <YAxis dataKey="route" type="category" tick={{ fontSize: 12, fill: '#666' }} axisLine={false} tickLine={false} width={110} />
+                  <Tooltip contentStyle={{ border: 'none', borderRadius: 0 }} formatter={(v: number) => [`ZMW ${v.toLocaleString()}`, 'Revenue']} />
+                  <Bar dataKey="revenue" fill="#1A2E1A" radius={[0, 2, 2, 0]} barSize={24} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+
+            <div className="border border-black/5 bg-white p-6">
+              <h3 className="mb-6 font-['DM_Sans'] text-sm font-medium text-[#1A2E1A]">Users by Role</h3>
+              <ResponsiveContainer width="100%" height={320}>
+                <PieChart>
+                  <Pie data={usersByRole} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={110} label={({ name, value }) => `${name}: ${value}`}>
+                    {usersByRole.map((_entry, i) => (
+                      <Cell key={i} fill={usersByRole[i].color} />
+                    ))}
+                  </Pie>
+                  <Tooltip contentStyle={{ border: 'none', borderRadius: 0 }} />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+
+            <div className="border border-black/5 bg-white p-6">
+              <h3 className="mb-6 font-['DM_Sans'] text-sm font-medium text-[#1A2E1A]">Load Status Breakdown</h3>
+              <ResponsiveContainer width="100%" height={320}>
+                <BarChart data={statusBreakdown}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#eee" />
+                  <XAxis dataKey="status" tick={{ fontSize: 12, fill: '#666' }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 12, fill: '#999' }} axisLine={false} tickLine={false} />
+                  <Tooltip contentStyle={{ border: 'none', borderRadius: 0 }} />
+                  <Bar dataKey="count" radius={[2, 2, 0, 0]} barSize={40}>
+                    {statusBreakdown.map((_entry, i) => (
+                      <Cell key={i} fill={Object.values(STATUS_COLORS)[i] || '#999'} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        )}
       </main>
-    </div>
-  );
-}
-
-/* ================================================================== */
-/*  OVERVIEW TAB                                                      */
-/* ================================================================== */
-
-import {
-  Truck,
-  Users as UsersIcon,
-  TrendingUp,
-  ShieldAlert,
-} from 'lucide-react';
-
-function OverviewTab() {
-  return (
-    <div className="space-y-6">
-      {/* Stats Row */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3 }}
-        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
-      >
-        <StatsCard
-          icon={Truck}
-          value="1,248"
-          label="Total Loads"
-          trend={{ direction: 'up', value: '12.5%' }}
-        />
-        <StatsCard
-          icon={UsersIcon}
-          value="112"
-          label="Active Hauliers"
-          trend={{ direction: 'up', value: '8.2%' }}
-        />
-        <StatsCard
-          icon={TrendingUp}
-          value="ZMW 1.84M"
-          label="Revenue"
-          trend={{ direction: 'up', value: '23.1%' }}
-        />
-        <StatsCard
-          icon={ShieldAlert}
-          value="7"
-          label="Pending Verifications"
-          trend={{ direction: 'down', value: '3' }}
-        />
-      </motion.div>
-
-      {/* Charts Grid */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, delay: 0.1 }}
-        className="grid grid-cols-1 lg:grid-cols-2 gap-4"
-      >
-        <ChartCard title="Loads Over Time (30 Days)">
-          <ResponsiveContainer width="100%" height={240}>
-            <LineChart data={loadsOverTimeData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#E6DDD0" />
-              <XAxis dataKey="day" tick={{ fontSize: 11, fontFamily: 'Space Mono' }} />
-              <YAxis tick={{ fontSize: 11, fontFamily: 'Space Mono' }} />
-              <Tooltip content={<CustomTooltip />} />
-              <Line
-                type="monotone"
-                dataKey="loads"
-                stroke="#E85D24"
-                strokeWidth={2}
-                dot={false}
-                activeDot={{ r: 4, fill: '#E85D24' }}
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        </ChartCard>
-
-        <ChartCard title="Top Routes by Revenue (ZMW)">
-          <ResponsiveContainer width="100%" height={240}>
-            <BarChart data={topRoutesData} layout="vertical">
-              <CartesianGrid strokeDasharray="3 3" stroke="#E6DDD0" />
-              <XAxis type="number" tick={{ fontSize: 11, fontFamily: 'Space Mono' }} />
-              <YAxis dataKey="route" type="category" width={130} tick={{ fontSize: 10, fontFamily: 'DM Sans' }} />
-              <Tooltip content={<CustomTooltip />} />
-              <Bar dataKey="revenue" fill="#1A2E1A" radius={[0, 0, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </ChartCard>
-
-        <ChartCard title="Users by Role">
-          <ResponsiveContainer width="100%" height={240}>
-            <PieChart>
-              <Pie
-                data={usersByRoleData}
-                cx="50%"
-                cy="50%"
-                innerRadius={50}
-                outerRadius={85}
-                paddingAngle={2}
-                dataKey="value"
-              >
-                {usersByRoleData.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={entry.color} />
-                ))}
-              </Pie>
-              <Tooltip content={<CustomTooltip />} />
-              <Legend
-                verticalAlign="bottom"
-                iconType="square"
-                iconSize={10}
-                wrapperStyle={{ fontSize: 12, fontFamily: 'DM Sans' }}
-              />
-            </PieChart>
-          </ResponsiveContainer>
-        </ChartCard>
-
-        <ChartCard title="Load Status Breakdown">
-          <ResponsiveContainer width="100%" height={240}>
-            <BarChart data={loadStatusData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#E6DDD0" />
-              <XAxis dataKey="status" tick={{ fontSize: 11, fontFamily: 'DM Sans' }} />
-              <YAxis tick={{ fontSize: 11, fontFamily: 'Space Mono' }} />
-              <Tooltip content={<CustomTooltip />} />
-              <Bar dataKey="count" fill="#E85D24" radius={[0, 0, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </ChartCard>
-      </motion.div>
-
-      {/* Recent Activity */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, delay: 0.2 }}
-      >
-        <ActivityFeed items={activityItems} />
-      </motion.div>
-    </div>
-  );
-}
-
-function ChartCard({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div
-      className="bg-white border border-black/[0.06] p-5"
-      style={{ borderRadius: 0 }}
-    >
-      <h3 className="text-sm font-semibold uppercase tracking-wider text-[#1A2E1A] mb-4">
-        {title}
-      </h3>
-      {children}
-    </div>
-  );
-}
-
-/* ================================================================== */
-/*  LOADS TAB                                                         */
-/* ================================================================== */
-
-function LoadsTab() {
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('All');
-
-  const filtered = useMemo(() => {
-    return mockLoads.filter((l) => {
-      const matchSearch =
-        l.id.toLowerCase().includes(search.toLowerCase()) ||
-        l.origin.toLowerCase().includes(search.toLowerCase()) ||
-        l.destination.toLowerCase().includes(search.toLowerCase()) ||
-        l.material.toLowerCase().includes(search.toLowerCase()) ||
-        l.postedBy.toLowerCase().includes(search.toLowerCase());
-      const matchStatus = statusFilter === 'All' || l.status === statusFilter;
-      return matchSearch && matchStatus;
-    });
-  }, [search, statusFilter]);
-
-  const { page, setPage, totalPages, paginated } = usePagination(filtered, 10);
-
-  const statusOptions: (ExtendedLoadStatus | 'All')[] = [
-    'All',
-    'Open',
-    'Bidding',
-    'Assigned',
-    'In Transit',
-    'Delivered',
-    'Cancelled',
-  ];
-
-  return (
-    <div className="space-y-4">
-      {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[#1A2E1A]/30" size={16} />
-          <Input
-            placeholder="Search loads..."
-            value={search}
-            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-            className="pl-9 bg-white border-black/[0.06] text-sm"
-            style={{ borderRadius: 0 }}
-          />
-        </div>
-        <select
-          value={statusFilter}
-          onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
-          className="px-3 py-2 bg-white border border-black/[0.06] text-sm text-[#1A2E1A] focus:outline-none focus:border-[#E85D24]"
-          style={{ borderRadius: 0 }}
-        >
-          {statusOptions.map((s) => (
-            <option key={s} value={s}>{s}</option>
-          ))}
-        </select>
-      </div>
-
-      {/* Table */}
-      <div
-        className="bg-white border border-black/[0.06] overflow-x-auto"
-        style={{ borderRadius: 0 }}
-      >
-        <Table>
-          <TableHeader>
-            <TableRow className="border-b border-black/[0.06] hover:bg-transparent">
-              <TableHead className="text-[11px] uppercase tracking-wider font-semibold text-[#1A2E1A]/60">ID</TableHead>
-              <TableHead className="text-[11px] uppercase tracking-wider font-semibold text-[#1A2E1A]/60">Route</TableHead>
-              <TableHead className="text-[11px] uppercase tracking-wider font-semibold text-[#1A2E1A]/60">Material</TableHead>
-              <TableHead className="text-[11px] uppercase tracking-wider font-semibold text-[#1A2E1A]/60">Weight</TableHead>
-              <TableHead className="text-[11px] uppercase tracking-wider font-semibold text-[#1A2E1A]/60">Rate (ZMW)</TableHead>
-              <TableHead className="text-[11px] uppercase tracking-wider font-semibold text-[#1A2E1A]/60">Status</TableHead>
-              <TableHead className="text-[11px] uppercase tracking-wider font-semibold text-[#1A2E1A]/60">Posted By</TableHead>
-              <TableHead className="text-[11px] uppercase tracking-wider font-semibold text-[#1A2E1A]/60">Date</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {paginated.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={8} className="text-center py-8 text-sm text-[#1A2E1A]/40">
-                  No loads found.
-                </TableCell>
-              </TableRow>
-            ) : (
-              paginated.map((load) => (
-                <TableRow
-                  key={load.id}
-                  className="border-b border-black/[0.04] hover:bg-[#F7F2EA] transition-colors"
-                >
-                  <TableCell className="font-mono text-xs text-[#E85D24]">{load.id}</TableCell>
-                  <TableCell className="text-sm text-[#1A2E1A]">
-                    {load.origin} <span className="text-[#1A2E1A]/30">→</span> {load.destination}
-                  </TableCell>
-                  <TableCell className="text-sm text-[#1A2E1A]/70">{load.material}</TableCell>
-                  <TableCell className="text-sm font-mono text-[#1A2E1A]/70">{load.weight.toLocaleString()} kg</TableCell>
-                  <TableCell className="text-sm font-mono text-[#1A2E1A]">ZMW {load.rate.toLocaleString()}</TableCell>
-                  <TableCell><StatusBadge status={load.status} /></TableCell>
-                  <TableCell className="text-sm text-[#1A2E1A]/70">{load.postedBy}</TableCell>
-                  <TableCell className="text-xs font-mono text-[#1A2E1A]/40">{load.date}</TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
-
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between">
-          <p className="text-xs text-[#1A2E1A]/40 font-mono">
-            Showing {(page - 1) * 10 + 1}-{Math.min(page * 10, filtered.length)} of {filtered.length}
-          </p>
-          <div className="flex items-center gap-1">
-            <button
-              onClick={() => setPage(Math.max(1, page - 1))}
-              disabled={page === 1}
-              className="p-2 border border-black/[0.06] bg-white text-[#1A2E1A] disabled:opacity-30 hover:bg-[#F7F2EA] transition-colors"
-              style={{ borderRadius: 0 }}
-            >
-              <ChevronLeft size={16} />
-            </button>
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-              <button
-                key={p}
-                onClick={() => setPage(p)}
-                className={`min-w-[36px] h-[36px] border text-xs font-mono transition-colors ${
-                  p === page
-                    ? 'bg-[#E85D24] border-[#E85D24] text-white'
-                    : 'bg-white border-black/[0.06] text-[#1A2E1A] hover:bg-[#F7F2EA]'
-                }`}
-                style={{ borderRadius: 0 }}
-              >
-                {p}
-              </button>
-            ))}
-            <button
-              onClick={() => setPage(Math.min(totalPages, page + 1))}
-              disabled={page === totalPages}
-              className="p-2 border border-black/[0.06] bg-white text-[#1A2E1A] disabled:opacity-30 hover:bg-[#F7F2EA] transition-colors"
-              style={{ borderRadius: 0 }}
-            >
-              <ChevronRight size={16} />
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/* ================================================================== */
-/*  USERS TAB                                                         */
-/* ================================================================== */
-
-function UsersTab() {
-  const [search, setSearch] = useState('');
-  const [roleFilter, setRoleFilter] = useState<string>('All');
-  const [users, setUsers] = useState(mockUsers);
-
-  const filtered = useMemo(() => {
-    return users.filter((u) => {
-      const matchSearch =
-        u.name.toLowerCase().includes(search.toLowerCase()) ||
-        u.company.toLowerCase().includes(search.toLowerCase()) ||
-        u.phone.includes(search);
-      const matchRole = roleFilter === 'All' || u.role === roleFilter;
-      return matchSearch && matchRole;
-    });
-  }, [search, roleFilter, users]);
-
-  const { page, setPage, totalPages, paginated } = usePagination(filtered, 10);
-
-  const toggleVerified = (userId: string) => {
-    setUsers((prev) =>
-      prev.map((u) => (u.id === userId ? { ...u, verified: !u.verified } : u))
-    );
-  };
-
-  const roleOptions: (UserRoleLabel | 'All')[] = ['All', 'Cargo Owner', 'Haulier', 'Admin'];
-
-  return (
-    <div className="space-y-4">
-      {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[#1A2E1A]/30" size={16} />
-          <Input
-            placeholder="Search users..."
-            value={search}
-            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-            className="pl-9 bg-white border-black/[0.06] text-sm"
-            style={{ borderRadius: 0 }}
-          />
-        </div>
-        <select
-          value={roleFilter}
-          onChange={(e) => { setRoleFilter(e.target.value); setPage(1); }}
-          className="px-3 py-2 bg-white border border-black/[0.06] text-sm text-[#1A2E1A] focus:outline-none focus:border-[#E85D24]"
-          style={{ borderRadius: 0 }}
-        >
-          {roleOptions.map((r) => (
-            <option key={r} value={r}>{r}</option>
-          ))}
-        </select>
-      </div>
-
-      {/* Table */}
-      <div
-        className="bg-white border border-black/[0.06] overflow-x-auto"
-        style={{ borderRadius: 0 }}
-      >
-        <Table>
-          <TableHeader>
-            <TableRow className="border-b border-black/[0.06] hover:bg-transparent">
-              <TableHead className="text-[11px] uppercase tracking-wider font-semibold text-[#1A2E1A]/60">Name</TableHead>
-              <TableHead className="text-[11px] uppercase tracking-wider font-semibold text-[#1A2E1A]/60">Company</TableHead>
-              <TableHead className="text-[11px] uppercase tracking-wider font-semibold text-[#1A2E1A]/60">Role</TableHead>
-              <TableHead className="text-[11px] uppercase tracking-wider font-semibold text-[#1A2E1A]/60">Phone</TableHead>
-              <TableHead className="text-[11px] uppercase tracking-wider font-semibold text-[#1A2E1A]/60">Location</TableHead>
-              <TableHead className="text-[11px] uppercase tracking-wider font-semibold text-[#1A2E1A]/60">Verified</TableHead>
-              <TableHead className="text-[11px] uppercase tracking-wider font-semibold text-[#1A2E1A]/60">Joined</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {paginated.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={7} className="text-center py-8 text-sm text-[#1A2E1A]/40">
-                  No users found.
-                </TableCell>
-              </TableRow>
-            ) : (
-              paginated.map((user) => (
-                <TableRow
-                  key={user.id}
-                  className="border-b border-black/[0.04] hover:bg-[#F7F2EA] transition-colors"
-                >
-                  <TableCell className="text-sm font-medium text-[#1A2E1A]">{user.name}</TableCell>
-                  <TableCell className="text-sm text-[#1A2E1A]/70">{user.company}</TableCell>
-                  <TableCell><RoleBadge role={user.role} /></TableCell>
-                  <TableCell className="text-xs font-mono text-[#1A2E1A]/60">{user.phone}</TableCell>
-                  <TableCell className="text-sm text-[#1A2E1A]/70">{user.location}</TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      <Switch
-                        checked={user.verified}
-                        onCheckedChange={() => toggleVerified(user.id)}
-                        className="data-[state=checked]:bg-[#E85D24]"
-                      />
-                      {user.verified ? (
-                        <Check size={14} className="text-green-600" />
-                      ) : (
-                        <X size={14} className="text-[#1A2E1A]/30" />
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-xs font-mono text-[#1A2E1A]/40">{user.joined}</TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
-
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between">
-          <p className="text-xs text-[#1A2E1A]/40 font-mono">
-            Showing {(page - 1) * 10 + 1}-{Math.min(page * 10, filtered.length)} of {filtered.length}
-          </p>
-          <div className="flex items-center gap-1">
-            <button
-              onClick={() => setPage(Math.max(1, page - 1))}
-              disabled={page === 1}
-              className="p-2 border border-black/[0.06] bg-white text-[#1A2E1A] disabled:opacity-30 hover:bg-[#F7F2EA] transition-colors"
-              style={{ borderRadius: 0 }}
-            >
-              <ChevronLeft size={16} />
-            </button>
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-              <button
-                key={p}
-                onClick={() => setPage(p)}
-                className={`min-w-[36px] h-[36px] border text-xs font-mono transition-colors ${
-                  p === page
-                    ? 'bg-[#E85D24] border-[#E85D24] text-white'
-                    : 'bg-white border-black/[0.06] text-[#1A2E1A] hover:bg-[#F7F2EA]'
-                }`}
-                style={{ borderRadius: 0 }}
-              >
-                {p}
-              </button>
-            ))}
-            <button
-              onClick={() => setPage(Math.min(totalPages, page + 1))}
-              disabled={page === totalPages}
-              className="p-2 border border-black/[0.06] bg-white text-[#1A2E1A] disabled:opacity-30 hover:bg-[#F7F2EA] transition-colors"
-              style={{ borderRadius: 0 }}
-            >
-              <ChevronRight size={16} />
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/* ================================================================== */
-/*  ANALYTICS TAB                                                     */
-/* ================================================================== */
-
-function AnalyticsTab() {
-  return (
-    <div className="space-y-6">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="grid grid-cols-1 lg:grid-cols-2 gap-6"
-      >
-        <ChartCard title="Loads Over Time (30 Days)">
-          <ResponsiveContainer width="100%" height={320}>
-            <LineChart data={loadsOverTimeData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#E6DDD0" />
-              <XAxis dataKey="day" tick={{ fontSize: 12, fontFamily: 'Space Mono' }} />
-              <YAxis tick={{ fontSize: 12, fontFamily: 'Space Mono' }} />
-              <Tooltip content={<CustomTooltip />} />
-              <Legend wrapperStyle={{ fontSize: 12, fontFamily: 'DM Sans' }} />
-              <Line
-                type="monotone"
-                dataKey="loads"
-                name="Loads Posted"
-                stroke="#E85D24"
-                strokeWidth={2}
-                dot={false}
-                activeDot={{ r: 5, fill: '#E85D24' }}
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        </ChartCard>
-
-        <ChartCard title="Top Routes by Revenue (ZMW)">
-          <ResponsiveContainer width="100%" height={320}>
-            <BarChart data={topRoutesData} layout="vertical">
-              <CartesianGrid strokeDasharray="3 3" stroke="#E6DDD0" />
-              <XAxis type="number" tick={{ fontSize: 12, fontFamily: 'Space Mono' }} />
-              <YAxis dataKey="route" type="category" width={140} tick={{ fontSize: 11, fontFamily: 'DM Sans' }} />
-              <Tooltip content={<CustomTooltip />} />
-              <Legend wrapperStyle={{ fontSize: 12, fontFamily: 'DM Sans' }} />
-              <Bar dataKey="revenue" name="Revenue (ZMW)" fill="#1A2E1A" radius={[0, 0, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </ChartCard>
-
-        <ChartCard title="Users by Role">
-          <ResponsiveContainer width="100%" height={320}>
-            <PieChart>
-              <Pie
-                data={usersByRoleData}
-                cx="50%"
-                cy="45%"
-                innerRadius={70}
-                outerRadius={110}
-                paddingAngle={3}
-                dataKey="value"
-                label={({ name, percent }) =>
-                  `${name}: ${(percent * 100).toFixed(0)}%`
-                }
-
-              >
-                {usersByRoleData.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={entry.color} />
-                ))}
-              </Pie>
-              <Tooltip content={<CustomTooltip />} />
-              <Legend
-                verticalAlign="bottom"
-                iconType="square"
-                iconSize={12}
-                wrapperStyle={{ fontSize: 13, fontFamily: 'DM Sans', paddingTop: '16px' }}
-              />
-            </PieChart>
-          </ResponsiveContainer>
-        </ChartCard>
-
-        <ChartCard title="Load Status Breakdown">
-          <ResponsiveContainer width="100%" height={320}>
-            <BarChart data={loadStatusData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#E6DDD0" />
-              <XAxis dataKey="status" tick={{ fontSize: 12, fontFamily: 'DM Sans' }} />
-              <YAxis tick={{ fontSize: 12, fontFamily: 'Space Mono' }} />
-              <Tooltip content={<CustomTooltip />} />
-              <Legend wrapperStyle={{ fontSize: 12, fontFamily: 'DM Sans' }} />
-              <Bar dataKey="count" name="Number of Loads" fill="#E85D24" radius={[0, 0, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </ChartCard>
-      </motion.div>
     </div>
   );
 }
