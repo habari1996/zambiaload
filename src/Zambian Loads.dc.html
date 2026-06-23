@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Hanken+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{font-family:'Hanken Grotesk',system-ui,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;background:#0C0D0E;}
+  ::-webkit-scrollbar{width:10px;height:10px;}
+  ::-webkit-scrollbar-thumb{background:#D6D3CB;border-radius:8px;border:3px solid transparent;background-clip:content-box;}
+  ::-webkit-scrollbar-thumb:hover{background:#BEBBB2;background-clip:content-box;}
+  input,select,button,textarea{font-family:inherit;}
+  @keyframes zlpulse{0%{transform:scale(1);opacity:.55;}70%{transform:scale(2.6);opacity:0;}100%{opacity:0;}}
+  @keyframes zlmove{0%{offset-distance:0%;}100%{offset-distance:100%;}}
+</style>
+</helmet>
+
+<template id="__bundler_thumbnail"><svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" rx="20" fill="#0C0D0E"/><rect x="30" y="30" width="40" height="40" rx="11" fill="#00A24A"/><text x="50" y="58" font-family="Space Grotesk, sans-serif" font-size="22" font-weight="700" fill="#fff" text-anchor="middle">⇄</text></svg></template>
+
+<div style="display:flex; height:100vh; width:100%; overflow:hidden; background:#F5F4F0; color:#111113;">
+
+  <!-- SIDEBAR -->
+  <aside style="width:250px; flex:none; background:#0C0D0E; color:#fff; display:flex; flex-direction:column; padding:20px 14px;">
+    <div style="display:flex; align-items:center; gap:11px; padding:6px 8px 22px;">
+      <div style="width:38px; height:38px; border-radius:11px; background:#00A24A; display:flex; align-items:center; justify-content:center; font-size:19px; color:#fff; box-shadow:0 0 0 1px rgba(255,255,255,.06);">⇄</div>
+      <div style="line-height:1.05;">
+        <div style="font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:16.5px; letter-spacing:-.01em;">zambian<span style="color:#C8651F;">loads</span></div>
+        <div style="font-family:'Space Mono',monospace; font-size:9.5px; letter-spacing:.18em; color:#6E6D68; text-transform:uppercase; margin-top:2px;">back-load network</div>
+      </div>
+    </div>
+
+    <nav style="display:flex; flex-direction:column; gap:4px;">
+      <button onClick="{{ goDashboard }}" style="position:relative; overflow:hidden; display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:11px 12px; border-radius:11px; border:none; cursor:pointer; font-family:'Space Grotesk',sans-serif; font-size:14.5px; font-weight:500; background:transparent; color:#E7E6E2;" style-hover="background:rgba(255,255,255,0.06);">
+        <sc-if value="{{ isDashboard }}" hint-placeholder-val="{{ true }}"><span style="position:absolute; inset:0; background:#00A24A; border-radius:11px;"></span></sc-if>
+        <span style="position:relative; z-index:1; display:flex;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect></svg></span>
+        <span style="position:relative; z-index:1;">Dashboard</span>
+      </button>
+      <button onClick="{{ goPost }}" style="position:relative; overflow:hidden; display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:11px 12px; border-radius:11px; border:none; cursor:pointer; font-family:'Space Grotesk',sans-serif; font-size:14.5px; font-weight:500; background:transparent; color:#E7E6E2;" style-hover="background:rgba(255,255,255,0.06);">
+        <sc-if value="{{ isPost }}" hint-placeholder-val="{{ false }}"><span style="position:absolute; inset:0; background:#00A24A; border-radius:11px;"></span></sc-if>
+        <span style="position:relative; z-index:1; display:flex;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"></path></svg></span>
+        <span style="position:relative; z-index:1;">Post a load</span>
+      </button>
+      <button onClick="{{ goFind }}" style="position:relative; overflow:hidden; display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:11px 12px; border-radius:11px; border:none; cursor:pointer; font-family:'Space Grotesk',sans-serif; font-size:14.5px; font-weight:500; background:transparent; color:#E7E6E2;" style-hover="background:rgba(255,255,255,0.06);">
+        <sc-if value="{{ isFind }}" hint-placeholder-val="{{ false }}"><span style="position:absolute; inset:0; background:#00A24A; border-radius:11px;"></span></sc-if>
+        <span style="position:relative; z-index:1; display:flex;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.2-3.2"></path></svg></span>
+        <span style="position:relative; z-index:1;">Find trucks</span>
+      </button>
+      <button onClick="{{ goTracking }}" style="position:relative; overflow:hidden; display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:11px 12px; border-radius:11px; border:none; cursor:pointer; font-family:'Space Grotesk',sans-serif; font-size:14.5px; font-weight:500; background:transparent; color:#E7E6E2;" style-hover="background:rgba(255,255,255,0.06);">
+        <sc-if value="{{ isTracking }}" hint-placeholder-val="{{ false }}"><span style="position:absolute; inset:0; background:#00A24A; border-radius:11px;"></span></sc-if>
+        <span style="position:relative; z-index:1; display:flex;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"></circle><circle cx="12" cy="12" r="8.5"></circle></svg></span>
+        <span style="position:relative; z-index:1;">Live tracking</span>
+      </button>
+      <button onClick="{{ goBookings }}" style="position:relative; overflow:hidden; display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:11px 12px; border-radius:11px; border:none; cursor:pointer; font-family:'Space Grotesk',sans-serif; font-size:14.5px; font-weight:500; background:transparent; color:#E7E6E2;" style-hover="background:rgba(255,255,255,0.06);">
+        <sc-if value="{{ isBookings }}" hint-placeholder-val="{{ false }}"><span style="position:absolute; inset:0; background:#00A24A; border-radius:11px;"></span></sc-if>
+        <span style="position:relative; z-index:1; display:flex;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"></path></svg></span>
+        <span style="position:relative; z-index:1;">Bookings</span>
+      </button>
+    </nav>
+
+    <div style="flex:1;"></div>
+
+    <div style="background:linear-gradient(150deg,#1A1207,#241808); border:1px solid rgba(200,101,31,.35); border-radius:14px; padding:15px; margin-bottom:14px;">
+      <div style="font-family:'Space Mono',monospace; font-size:9.5px; letter-spacing:.16em; color:#C8651F; text-transform:uppercase;">Back-load deals</div>
+      <div style="font-size:13.5px; color:#E8E6E0; margin-top:7px; line-height:1.4;">Trucks returning empty near you — up to <strong style="color:#fff;">38% cheaper</strong>.</div>
+      <button onClick="{{ goFind }}" style="margin-top:11px; width:100%; padding:8px; border-radius:9px; border:none; cursor:pointer; background:#C8651F; color:#fff; font-weight:600; font-size:13px;" style-hover="background:#D9762C;">View deals</button>
+    </div>
+
+    <div style="display:flex; align-items:center; gap:10px; padding:8px; border-top:1px solid rgba(255,255,255,.07);">
+      <div style="width:34px; height:34px; border-radius:50%; background:#2A2B2D; display:flex; align-items:center; justify-content:center; font-weight:600; font-size:13px; color:#C8651F;">CB</div>
+      <div style="line-height:1.2; min-width:0;">
+        <div style="font-size:13.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Chanda Banda</div>
+        <div style="font-size:11px; color:#6E6D68;">Copperline Mining Ltd</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main style="flex:1; display:flex; flex-direction:column; min-width:0;">
+    <header style="height:70px; flex:none; background:#FFFFFF; border-bottom:1px solid #E7E4DD; display:flex; align-items:center; justify-content:space-between; padding:0 30px; gap:20px;">
+      <div style="min-width:0;">
+        <div style="font-family:'Space Grotesk',sans-serif; font-size:19px; font-weight:600; letter-spacing:-.01em;">{{ headerTitle }}</div>
+        <div style="font-size:12.5px; color:#86837A; margin-top:1px;">{{ headerSub }}</div>
+      </div>
+      <div style="display:flex; align-items:center; gap:14px;">
+        <div style="display:flex; align-items:center; gap:9px; background:#F2F0EA; border:1px solid #E7E4DD; border-radius:11px; padding:9px 13px; width:230px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9A968C" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.2-3.2"></path></svg>
+          <span style="font-size:13px; color:#9A968C;">Search loads, trucks, routes</span>
+        </div>
+        <button onClick="{{ goPost }}" style="display:flex; align-items:center; gap:8px; background:#00A24A; color:#fff; border:none; border-radius:11px; padding:11px 17px; font-weight:600; font-size:14px; cursor:pointer; font-family:'Space Grotesk',sans-serif;" style-hover="background:#00B452;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+          Post a load
+        </button>
+        <button style="width:42px; height:42px; border-radius:11px; border:1px solid #E7E4DD; background:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; position:relative;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3A382F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
+          <span style="position:absolute; top:9px; right:10px; width:7px; height:7px; border-radius:50%; background:#D7261E; border:1.5px solid #fff;"></span>
+        </button>
+      </div>
+    </header>
+
+    <div style="flex:1; overflow:auto;">
+
+      <!-- ================= DASHBOARD ================= -->
+      <sc-if value="{{ isDashboard }}" hint-placeholder-val="{{ true }}">
+      <div style="padding:28px 30px 40px; max-width:1320px;">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:16px;">
+          <sc-for list="{{ stats }}" as="s" hint-placeholder-count="4">
+            <div style="background:#fff; border:1px solid #E7E4DD; border-radius:16px; padding:20px;">
+              <div style="font-family:'Space Grotesk',sans-serif; font-size:30px; font-weight:700; letter-spacing:-.02em; color:{{ s.color }};">{{ s.value }}</div>
+              <div style="font-size:13.5px; font-weight:600; margin-top:4px;">{{ s.label }}</div>
+              <div style="font-size:12px; color:#8A877E; margin-top:2px;">{{ s.sub }}</div>
+            </div>
+          </sc-for>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1.55fr 1fr; gap:18px; margin-top:18px; align-items:start;">
+          <!-- active shipment -->
+          <div style="background:#fff; border:1px solid #E7E4DD; border-radius:16px; overflow:hidden;">
+            <div style="display:flex; align-items:center; justify-content:space-between; padding:18px 20px 14px;">
+              <div>
+                <div style="font-family:'Space Mono',monospace; font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:#8A877E;">Active shipment</div>
+                <div style="font-family:'Space Grotesk',sans-serif; font-size:18px; font-weight:600; margin-top:5px;">{{ ship.cargo }} · {{ ship.route }}</div>
+              </div>
+              <span style="display:inline-flex; align-items:center; gap:7px; background:#FBEEE3; color:#C8651F; border-radius:99px; padding:6px 12px; font-size:12.5px; font-weight:600;"><span style="width:7px; height:7px; border-radius:50%; background:#C8651F;"></span>{{ ship.status }}</span>
+            </div>
+            <div style="position:relative; height:200px; margin:0 0 0; background:repeating-linear-gradient(45deg,#EDEBE4 0 13px,#F4F2EC 13px 26px); border-top:1px solid #E7E4DD; border-bottom:1px solid #E7E4DD; overflow:hidden;">
+              <svg width="100%" height="100%" viewBox="0 0 600 200" preserveAspectRatio="none" style="position:absolute; inset:0;">
+                <polyline points="70,150 200,120 330,70 520,55" fill="none" stroke="#C7C3B8" stroke-width="9" stroke-linecap="round"></polyline>
+                <polyline points="70,150 200,120 330,70 430,62" fill="none" stroke="#00A24A" stroke-width="9" stroke-linecap="round"></polyline>
+              </svg>
+              <div style="position:absolute; left:62px; top:140px; width:18px; height:18px; border-radius:50%; background:#0C0D0E; border:3px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.25);"></div>
+              <div style="position:absolute; left:513px; top:46px; width:18px; height:18px; border-radius:50%; background:#C8651F; border:3px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.25);"></div>
+              <div style="position:absolute; left:424px; top:54px;">
+                <span style="position:absolute; left:-3px; top:-3px; width:26px; height:26px; border-radius:50%; background:#00A24A; animation:zlpulse 2s infinite;"></span>
+                <span style="position:relative; display:block; width:20px; height:20px; border-radius:50%; background:#00A24A; border:3px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.3);"></span>
+              </div>
+              <div style="position:absolute; left:14px; bottom:12px; font-family:'Space Mono',monospace; font-size:10px; color:#9A968C; background:rgba(255,255,255,.75); padding:4px 8px; border-radius:6px;">● LIVE MAP — drop Mapbox / Google Maps here</div>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; padding:16px 20px; gap:16px; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:11px;">
+                <div style="width:40px; height:40px; border-radius:11px; background:#0C0D0E; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:600; font-size:13px;">JM</div>
+                <div style="line-height:1.3;">
+                  <div style="font-size:14px; font-weight:600;">{{ ship.driver }} · {{ ship.carrier }}</div>
+                  <div style="font-size:12px; color:#8A877E;">{{ ship.truckLine }} · {{ ship.near }}</div>
+                </div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-family:'Space Grotesk',sans-serif; font-size:15px; font-weight:600; color:#00A24A;">{{ ship.eta }}</div>
+                <div style="font-size:12px; color:#8A877E;">{{ ship.dist }} · {{ ship.pctLabel }} complete</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- back-load deals -->
+          <sc-if value="{{ showDeals }}" hint-placeholder-val="{{ true }}">
+          <div style="background:#0C0D0E; border-radius:16px; padding:20px; color:#fff;">
+            <div style="display:flex; align-items:center; justify-content:space-between;">
+              <div>
+                <div style="font-family:'Space Mono',monospace; font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:#C8651F;">Back-load deals</div>
+                <div style="font-family:'Space Grotesk',sans-serif; font-size:17px; font-weight:600; margin-top:5px;">Trucks heading back empty</div>
+              </div>
+              <button onClick="{{ goFind }}" style="background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.14); color:#fff; border-radius:9px; padding:7px 12px; font-size:12.5px; font-weight:600; cursor:pointer;" style-hover="background:rgba(255,255,255,.16);">See all</button>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:10px; margin-top:16px;">
+              <sc-for list="{{ deals }}" as="d" hint-placeholder-count="3">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; background:#161719; border:1px solid rgba(255,255,255,.07); border-radius:12px; padding:13px 14px;">
+                  <div style="min-width:0;">
+                    <div style="font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ d.route }}</div>
+                    <div style="font-size:11.5px; color:#8B8A85; margin-top:2px;">{{ d.sub }}</div>
+                  </div>
+                  <div style="text-align:right; flex:none;">
+                    <div style="font-family:'Space Grotesk',sans-serif; font-size:15px; font-weight:700;">{{ d.price }}</div>
+                    <div style="font-size:11px; color:#C8651F; font-weight:600;">{{ d.save }}</div>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+          </sc-if>
+        </div>
+
+        <!-- recent bookings -->
+        <div style="background:#fff; border:1px solid #E7E4DD; border-radius:16px; margin-top:18px; overflow:hidden;">
+          <div style="display:flex; align-items:center; justify-content:space-between; padding:18px 20px 14px;">
+            <div style="font-family:'Space Grotesk',sans-serif; font-size:16px; font-weight:600;">Recent bookings</div>
+            <button onClick="{{ goBookings }}" style="background:none; border:none; color:#00A24A; font-weight:600; font-size:13px; cursor:pointer;">View all →</button>
+          </div>
+          <div style="display:flex; flex-direction:column;">
+            <sc-for list="{{ bookings }}" as="b" hint-placeholder-count="4">
+              <div style="display:grid; grid-template-columns:88px 1.4fr 1.1fr 1.2fr 110px 120px; align-items:center; gap:14px; padding:14px 20px; border-top:1px solid #F0EEE8; font-size:13.5px;">
+                <span style="font-family:'Space Mono',monospace; font-size:12px; color:#8A877E;">{{ b.date }}</span>
+                <span style="font-weight:600;">{{ b.route }}</span>
+                <span style="color:#5C5A52;">{{ b.cargo }}</span>
+                <span style="color:#5C5A52;">{{ b.carrier }}</span>
+                <span style="font-family:'Space Grotesk',sans-serif; font-weight:600;">{{ b.amount }}</span>
+                <span style="{{ b.statusStyle }}">{{ b.status }}</span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+      </sc-if>
+
+      <!-- ================= FIND TRUCKS ================= -->
+      <sc-if value="{{ isFind }}" hint-placeholder-val="{{ false }}">
+      <div style="display:grid; grid-template-columns:1fr 420px; height:100%;">
+        <div style="overflow:auto; padding:24px 26px 40px;">
+          <!-- route bar -->
+          <div style="background:#fff; border:1px solid #E7E4DD; border-radius:16px; padding:16px 18px; display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;">
+            <div style="display:flex; align-items:center; gap:14px;">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <span style="width:11px; height:11px; border-radius:50%; background:#0C0D0E;"></span>
+                <span style="font-family:'Space Grotesk',sans-serif; font-size:17px; font-weight:600;">{{ routeFrom }}</span>
+              </div>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C8651F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+              <div style="display:flex; align-items:center; gap:10px;">
+                <span style="width:11px; height:11px; border-radius:50%; background:#C8651F;"></span>
+                <span style="font-family:'Space Grotesk',sans-serif; font-size:17px; font-weight:600;">{{ routeTo }}</span>
+              </div>
+            </div>
+            <div style="font-size:13px; color:#86837A;">{{ routeMeta }}</div>
+            <button onClick="{{ goPost }}" style="background:#F2F0EA; border:1px solid #E7E4DD; border-radius:10px; padding:9px 14px; font-size:13px; font-weight:600; cursor:pointer; color:#3A382F;" style-hover="background:#EAE7DF;">Edit load</button>
+          </div>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; margin:22px 2px 14px;">
+            <div style="font-family:'Space Grotesk',sans-serif; font-size:15px; font-weight:600;">{{ matchCount }}</div>
+            <div style="display:flex; align-items:center; gap:8px; font-size:13px; color:#86837A;">
+              <span style="display:inline-flex; align-items:center; gap:6px; background:#FBEEE3; color:#C8651F; border-radius:99px; padding:5px 11px; font-weight:600; font-size:12px;">⇄ Back-loads shown first</span>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:13px;">
+            <sc-for list="{{ trucks }}" as="t" hint-placeholder-count="5">
+              <div style="position:relative; background:#fff; border:1px solid {{ t.borderColor }}; border-radius:16px; padding:18px; display:flex; gap:16px; align-items:center; overflow:hidden;">
+                <sc-if value="{{ t.isBackload }}" hint-placeholder-val="{{ false }}">
+                  <span style="position:absolute; left:0; top:0; bottom:0; width:4px; background:#C8651F;"></span>
+                </sc-if>
+                <div style="width:52px; height:52px; flex:none; border-radius:13px; background:#0C0D0E; color:#fff; display:flex; align-items:center; justify-content:center; font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:16px;">{{ t.initials }}</div>
+                <div style="flex:1; min-width:0;">
+                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <span style="font-family:'Space Grotesk',sans-serif; font-size:16px; font-weight:600;">{{ t.name }}</span>
+                    <sc-if value="{{ t.verified }}" hint-placeholder-val="{{ false }}">
+                      <span style="display:inline-flex; align-items:center; gap:4px; background:#E4F5EC; color:#00853C; border-radius:99px; padding:3px 8px; font-size:11px; font-weight:600;">
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>Verified
+                      </span>
+                    </sc-if>
+                    <sc-if value="{{ t.isBackload }}" hint-placeholder-val="{{ false }}">
+                      <span style="background:#FBEEE3; color:#C8651F; border-radius:99px; padding:3px 9px; font-size:11px; font-weight:600;">⇄ Back-load</span>
+                    </sc-if>
+                  </div>
+                  <div style="font-size:13px; color:#5C5A52; margin-top:4px;">{{ t.type }} · ★ {{ t.rating }} · {{ t.trips }}</div>
+                  <div style="font-size:12.5px; color:#8A877E; margin-top:3px;">{{ t.eta }}</div>
+                </div>
+                <div style="text-align:right; flex:none;">
+                  <sc-if value="{{ t.isBackload }}" hint-placeholder-val="{{ false }}">
+                    <div style="font-size:12px; color:#A7A39A; text-decoration:line-through;">{{ t.was }}</div>
+                  </sc-if>
+                  <div style="font-family:'Space Grotesk',sans-serif; font-size:22px; font-weight:700; letter-spacing:-.01em;">{{ t.price }}</div>
+                  <sc-if value="{{ t.isBackload }}" hint-placeholder-val="{{ false }}">
+                    <div style="font-size:11.5px; color:#C8651F; font-weight:600; margin-bottom:8px;">{{ t.save }}</div>
+                  </sc-if>
+                  <button onClick="{{ t.onBook }}" style="margin-top:8px; background:#00A24A; color:#fff; border:none; border-radius:10px; padding:10px 20px; font-weight:600; font-size:13.5px; cursor:pointer; font-family:'Space Grotesk',sans-serif;" style-hover="background:#00B452;">Book</button>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+
+        <!-- map rail -->
+        <div style="position:relative; border-left:1px solid #E7E4DD; background:repeating-linear-gradient(45deg,#EDEBE4 0 14px,#F4F2EC 14px 28px); overflow:hidden;">
+          <svg width="100%" height="100%" viewBox="0 0 420 900" preserveAspectRatio="xMidYMid slice" style="position:absolute; inset:0;">
+            <polyline points="120,720 180,560 150,400 240,250 300,140" fill="none" stroke="#C7C3B8" stroke-width="10" stroke-linecap="round"></polyline>
+            <polyline points="120,720 180,560 150,400 240,250 300,140" fill="none" stroke="#00A24A" stroke-width="4" stroke-dasharray="2 14" stroke-linecap="round"></polyline>
+          </svg>
+          <div style="position:absolute; left:108px; top:708px; width:22px; height:22px; border-radius:50%; background:#0C0D0E; border:4px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,.25);"></div>
+          <div style="position:absolute; left:289px; top:128px; width:22px; height:22px; border-radius:50%; background:#C8651F; border:4px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,.25);"></div>
+          <div style="position:absolute; left:60px; top:420px; background:#fff; border:1px solid #E7E4DD; border-radius:9px; padding:6px 10px; font-size:11px; font-weight:600; box-shadow:0 4px 14px rgba(0,0,0,.08);">⇄ 3 back-loads on route</div>
+          <div style="position:absolute; left:20px; bottom:20px; font-family:'Space Mono',monospace; font-size:10px; color:#9A968C; background:rgba(255,255,255,.8); padding:5px 9px; border-radius:6px;">● LIVE MAP — Lusaka → Ndola · 320 km</div>
+        </div>
+      </div>
+      </sc-if>
+
+      <!-- ================= POST A LOAD ================= -->
+      <sc-if value="{{ isPost }}" hint-placeholder-val="{{ false }}">
+      <div style="padding:28px 30px 44px; max-width:1080px;">
+        <div style="display:grid; grid-template-columns:1.5fr 1fr; gap:20px; align-items:start;">
+          <div style="background:#fff; border:1px solid #E7E4DD; border-radius:18px; padding:26px;">
+            <div style="font-family:'Space Grotesk',sans-serif; font-size:19px; font-weight:600;">Cargo & route</div>
+            <div style="font-size:13px; color:#86837A; margin-top:3px;">Tell us what you're moving and where. We'll surface matching trucks — including ones heading back empty.</div>
+
+            <div style="position:relative; margin-top:22px;">
+              <div style="display:flex; flex-direction:column; gap:14px;">
+                <div>
+                  <label style="font-family:'Space Mono',monospace; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:#8A877E;">Pickup</label>
+                  <input value="{{ origin }}" onChange="{{ onOrigin }}" style="width:100%; margin-top:7px; padding:13px 14px; border:1px solid #E7E4DD; border-radius:11px; font-size:15px; background:#FBFAF7; color:#111113; outline:none;" style-focus="border-color:#00A24A; background:#fff;" />
+                </div>
+                <div>
+                  <label style="font-family:'Space Mono',monospace; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:#8A877E;">Drop-off</label>
+                  <input value="{{ dest }}" onChange="{{ onDest }}" style="width:100%; margin-top:7px; padding:13px 14px; border:1px solid #E7E4DD; border-radius:11px; font-size:15px; background:#FBFAF7; color:#111113; outline:none;" style-focus="border-color:#00A24A; background:#fff;" />
+                </div>
+              </div>
+              <button onClick="{{ swap }}" title="Swap" style="position:absolute; right:14px; top:50%; transform:translateY(-50%); width:38px; height:38px; border-radius:10px; border:1px solid #E7E4DD; background:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center;" style-hover="border-color:#C8651F; color:#C8651F;">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M21 16l-4 4-4-4"></path></svg>
+              </button>
+            </div>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:14px;">
+              <div>
+                <label style="font-family:'Space Mono',monospace; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:#8A877E;">Cargo type</label>
+                <select value="{{ cargo }}" onChange="{{ onCargo }}" style="width:100%; margin-top:7px; padding:13px 14px; border:1px solid #E7E4DD; border-radius:11px; font-size:15px; background:#FBFAF7; color:#111113; outline:none;">
+                  <option>Copper concentrate</option><option>Cement</option><option>Maize</option><option>Fertilizer</option><option>Fuel</option><option>General goods</option><option>Refrigerated</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-family:'Space Mono',monospace; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:#8A877E;">Weight (tonnes)</label>
+                <input value="{{ weight }}" onChange="{{ onWeight }}" style="width:100%; margin-top:7px; padding:13px 14px; border:1px solid #E7E4DD; border-radius:11px; font-size:15px; background:#FBFAF7; color:#111113; outline:none;" style-focus="border-color:#00A24A; background:#fff;" />
+              </div>
+              <div>
+                <label style="font-family:'Space Mono',monospace; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:#8A877E;">Truck type</label>
+                <select value="{{ truckType }}" onChange="{{ onTruckType }}" style="width:100%; margin-top:7px; padding:13px 14px; border:1px solid #E7E4DD; border-radius:11px; font-size:15px; background:#FBFAF7; color:#111113; outline:none;">
+                  <option>Flatbed</option><option>Curtain-side</option><option>Box body</option><option>Tipper</option><option>Refrigerated</option><option>Tanker</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-family:'Space Mono',monospace; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:#8A877E;">Pickup date</label>
+                <input value="{{ date }}" onChange="{{ onDate }}" type="date" style="width:100%; margin-top:7px; padding:12px 14px; border:1px solid #E7E4DD; border-radius:11px; font-size:15px; background:#FBFAF7; color:#111113; outline:none;" style-focus="border-color:#00A24A; background:#fff;" />
+              </div>
+            </div>
+
+            <div style="margin-top:18px; display:flex; align-items:center; gap:10px; background:#F4F8F5; border:1px solid #D8EBDF; border-radius:12px; padding:13px 15px;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00853C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+              <span style="font-size:12.5px; color:#3F6E50;">All carriers are KYC-verified with insurance & vehicle checks. Payment is held until delivery is confirmed.</span>
+            </div>
+          </div>
+
+          <div style="background:#0C0D0E; border-radius:18px; padding:24px; color:#fff; position:sticky; top:0;">
+            <div style="font-family:'Space Mono',monospace; font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:#8B8A85;">Estimated quote</div>
+            <div style="font-family:'Space Grotesk',sans-serif; font-size:34px; font-weight:700; letter-spacing:-.02em; margin-top:8px;">{{ estPrice }}</div>
+            <div style="font-size:12.5px; color:#9A998F; margin-top:4px;">{{ estMeta }}</div>
+
+            <div style="height:1px; background:rgba(255,255,255,.1); margin:18px 0;"></div>
+            <div style="display:flex; flex-direction:column; gap:11px; font-size:13.5px;">
+              <div style="display:flex; justify-content:space-between;"><span style="color:#9A998F;">Route</span><span style="font-weight:600;">{{ routeFrom }} → {{ routeTo }}</span></div>
+              <div style="display:flex; justify-content:space-between;"><span style="color:#9A998F;">Distance</span><span style="font-weight:600;">320 km</span></div>
+              <div style="display:flex; justify-content:space-between;"><span style="color:#9A998F;">Cargo</span><span style="font-weight:600;">{{ weight }}t {{ cargo }}</span></div>
+              <div style="display:flex; justify-content:space-between;"><span style="color:#C8651F;">Back-loads available</span><span style="font-weight:600; color:#C8651F;">from K7,900</span></div>
+            </div>
+
+            <button onClick="{{ goFind }}" style="margin-top:22px; width:100%; padding:14px; border:none; border-radius:12px; background:#00A24A; color:#fff; font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:15px; cursor:pointer;" style-hover="background:#00B452;">Find matching trucks</button>
+            <div style="text-align:center; font-size:11.5px; color:#76756E; margin-top:10px;">6 trucks currently match this route</div>
+          </div>
+        </div>
+      </div>
+      </sc-if>
+
+      <!-- ================= TRACKING ================= -->
+      <sc-if value="{{ isTracking }}" hint-placeholder-val="{{ false }}">
+      <div style="display:grid; grid-template-columns:1fr 400px; height:100%;">
+        <div style="position:relative; background:repeating-linear-gradient(45deg,#EDEBE4 0 16px,#F4F2EC 16px 32px); overflow:hidden;">
+          <svg width="100%" height="100%" viewBox="0 0 800 900" preserveAspectRatio="xMidYMid slice" style="position:absolute; inset:0;">
+            <polyline points="140,760 280,640 360,470 300,330 460,230 560,140" fill="none" stroke="#C7C3B8" stroke-width="11" stroke-linecap="round"></polyline>
+            <polyline points="140,760 280,640 360,470 330,400" fill="none" stroke="#00A24A" stroke-width="11" stroke-linecap="round"></polyline>
+          </svg>
+          <div style="position:absolute; left:128px; top:748px; width:24px; height:24px; border-radius:50%; background:#0C0D0E; border:4px solid #fff; box-shadow:0 2px 8px rgba(0,0,0,.3);"></div>
+          <div style="position:absolute; left:549px; top:129px; width:24px; height:24px; border-radius:50%; background:#C8651F; border:4px solid #fff; box-shadow:0 2px 8px rgba(0,0,0,.3);"></div>
+          <div style="position:absolute; left:318px; top:388px;">
+            <span style="position:absolute; left:-6px; top:-6px; width:38px; height:38px; border-radius:50%; background:#00A24A; animation:zlpulse 2s infinite;"></span>
+            <span style="position:relative; display:block; width:26px; height:26px; border-radius:50%; background:#00A24A; border:4px solid #fff; box-shadow:0 2px 8px rgba(0,0,0,.35);"></span>
+          </div>
+          <div style="position:absolute; left:355px; top:392px; background:#0C0D0E; color:#fff; border-radius:9px; padding:7px 11px; font-size:12px; font-weight:600;">{{ ship.near }}</div>
+          <div style="position:absolute; left:22px; bottom:22px; font-family:'Space Mono',monospace; font-size:10px; color:#9A968C; background:rgba(255,255,255,.8); padding:5px 9px; border-radius:6px;">● LIVE MAP — GPS ping 12s ago</div>
+        </div>
+
+        <div style="border-left:1px solid #E7E4DD; background:#fff; overflow:auto; padding:24px;">
+          <span style="display:inline-flex; align-items:center; gap:7px; background:#FBEEE3; color:#C8651F; border-radius:99px; padding:6px 12px; font-size:12.5px; font-weight:600;"><span style="width:7px; height:7px; border-radius:50%; background:#C8651F;"></span>{{ ship.status }}</span>
+          <div style="font-family:'Space Grotesk',sans-serif; font-size:22px; font-weight:600; margin-top:14px;">{{ ship.cargo }}</div>
+          <div style="font-size:14px; color:#86837A; margin-top:2px;">{{ ship.route }} · {{ ship.dist }}</div>
+
+          <div style="background:#F4F8F5; border:1px solid #D8EBDF; border-radius:13px; padding:15px; margin-top:18px; display:flex; align-items:center; justify-content:space-between;">
+            <div><div style="font-size:12px; color:#3F6E50;">Arriving in</div><div style="font-family:'Space Grotesk',sans-serif; font-size:20px; font-weight:700; color:#00853C;">{{ ship.eta }}</div></div>
+            <div style="text-align:right;"><div style="font-size:12px; color:#3F6E50;">Progress</div><div style="font-family:'Space Grotesk',sans-serif; font-size:20px; font-weight:700; color:#00853C;">{{ ship.pctLabel }}</div></div>
+          </div>
+
+          <div style="margin-top:24px; display:flex; flex-direction:column;">
+            <sc-for list="{{ shipSteps }}" as="st" hint-placeholder-count="4">
+              <div style="display:flex; gap:14px;">
+                <div style="display:flex; flex-direction:column; align-items:center;">
+                  <span style="{{ st.dotStyle }}"></span>
+                  <span style="{{ st.lineStyle }}"></span>
+                </div>
+                <div style="padding-bottom:18px;">
+                  <div style="font-size:14px; font-weight:600; color:{{ st.labelColor }};">{{ st.label }}</div>
+                  <div style="font-size:12px; color:#8A877E; margin-top:1px;">{{ st.time }}</div>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+
+          <div style="border-top:1px solid #F0EEE8; margin-top:6px; padding-top:18px; display:flex; align-items:center; gap:12px;">
+            <div style="width:46px; height:46px; border-radius:12px; background:#0C0D0E; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:600;">JM</div>
+            <div style="flex:1;">
+              <div style="font-size:14.5px; font-weight:600;">{{ ship.driver }}</div>
+              <div style="font-size:12.5px; color:#8A877E;">{{ ship.carrier }} · {{ ship.truckLine }}</div>
+            </div>
+            <button style="width:44px; height:44px; border-radius:12px; border:1px solid #E7E4DD; background:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center;" style-hover="border-color:#00A24A; color:#00A24A;">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      </sc-if>
+
+      <!-- ================= BOOKINGS ================= -->
+      <sc-if value="{{ isBookings }}" hint-placeholder-val="{{ false }}">
+      <div style="padding:28px 30px 44px; max-width:1200px;">
+        <div style="background:#fff; border:1px solid #E7E4DD; border-radius:16px; overflow:hidden;">
+          <div style="display:grid; grid-template-columns:96px 1.4fr 1.1fr 1.2fr 110px 130px 120px; gap:14px; padding:15px 22px; background:#FAF9F5; border-bottom:1px solid #E7E4DD; font-family:'Space Mono',monospace; font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:#8A877E;">
+            <span>Date</span><span>Route</span><span>Cargo</span><span>Carrier</span><span>Amount</span><span>Status</span><span>Payment</span>
+          </div>
+          <sc-for list="{{ bookings }}" as="b" hint-placeholder-count="4">
+            <div style="display:grid; grid-template-columns:96px 1.4fr 1.1fr 1.2fr 110px 130px 120px; align-items:center; gap:14px; padding:16px 22px; border-bottom:1px solid #F2F0EA; font-size:13.5px;">
+              <span style="font-family:'Space Mono',monospace; font-size:12px; color:#8A877E;">{{ b.date }}</span>
+              <span style="font-weight:600; display:flex; align-items:center; gap:8px;">{{ b.route }}<sc-if value="{{ b.backload }}" hint-placeholder-val="{{ false }}"><span style="background:#FBEEE3; color:#C8651F; border-radius:99px; padding:2px 7px; font-size:10px; font-weight:600;">⇄</span></sc-if></span>
+              <span style="color:#5C5A52;">{{ b.cargo }}</span>
+              <span style="color:#5C5A52;">{{ b.carrier }}</span>
+              <span style="font-family:'Space Grotesk',sans-serif; font-weight:700;">{{ b.amount }}</span>
+              <span><span style="{{ b.statusStyle }}">{{ b.status }}</span></span>
+              <span style="{{ b.payStyle }}">{{ b.pay }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+      </sc-if>
+
+    </div>
+  </main>
+
+  <!-- ================= BOOKING MODAL ================= -->
+  <sc-if value="{{ isBooking }}" hint-placeholder-val="{{ false }}">
+  <div style="position:fixed; inset:0; background:rgba(12,13,14,.55); display:flex; align-items:center; justify-content:center; z-index:50; padding:24px;" onClick="{{ closeBook }}">
+    <div style="background:#fff; border-radius:20px; width:480px; max-width:100%; max-height:92vh; overflow:auto; box-shadow:0 30px 80px rgba(0,0,0,.35);" onClick="{{ stop }}">
+      <sc-if value="{{ confirmed }}" hint-placeholder-val="{{ false }}">
+        <div style="padding:36px 28px; text-align:center;">
+          <div style="width:64px; height:64px; border-radius:50%; background:#E4F5EC; display:flex; align-items:center; justify-content:center; margin:0 auto;">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#00853C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>
+          </div>
+          <div style="font-family:'Space Grotesk',sans-serif; font-size:22px; font-weight:700; margin-top:18px;">Booking confirmed</div>
+          <div style="font-size:14px; color:#86837A; margin-top:6px; line-height:1.5;">{{ bookingTruck.name }} will collect your load on {{ modalRoute }}. Payment is held securely until delivery is confirmed.</div>
+          <button onClick="{{ closeBook }}" style="margin-top:24px; width:100%; padding:14px; border:none; border-radius:12px; background:#0C0D0E; color:#fff; font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:15px; cursor:pointer;">Track shipment</button>
+        </div>
+      </sc-if>
+      <sc-if value="{{ notConfirmed }}" hint-placeholder-val="{{ true }}">
+        <div style="padding:24px 26px 26px;">
+          <div style="display:flex; align-items:center; justify-content:space-between;">
+            <div style="font-family:'Space Grotesk',sans-serif; font-size:18px; font-weight:600;">Confirm booking</div>
+            <button onClick="{{ closeBook }}" style="width:32px; height:32px; border-radius:9px; border:1px solid #E7E4DD; background:#fff; cursor:pointer; font-size:16px; color:#86837A; line-height:1;">✕</button>
+          </div>
+
+          <div style="display:flex; gap:13px; align-items:center; margin-top:18px; padding:14px; background:#FAF9F5; border:1px solid #E7E4DD; border-radius:13px;">
+            <div style="width:48px; height:48px; border-radius:12px; background:#0C0D0E; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:600;">{{ bookingTruck.initials }}</div>
+            <div style="flex:1;">
+              <div style="font-weight:600; font-size:15px;">{{ bookingTruck.name }}</div>
+              <div style="font-size:12.5px; color:#8A877E;">{{ bookingTruck.type }} · ★ {{ bookingTruck.rating }}</div>
+            </div>
+            <div style="font-family:'Space Grotesk',sans-serif; font-size:20px; font-weight:700;">{{ bookingTruck.price }}</div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:9px; margin-top:16px; font-size:13.5px;">
+            <div style="display:flex; justify-content:space-between;"><span style="color:#86837A;">Route</span><span style="font-weight:600;">{{ modalRoute }}</span></div>
+            <div style="display:flex; justify-content:space-between;"><span style="color:#86837A;">Cargo</span><span style="font-weight:600;">{{ weight }}t {{ cargo }}</span></div>
+            <div style="display:flex; justify-content:space-between;"><span style="color:#86837A;">Pickup</span><span style="font-weight:600;">{{ date }}</span></div>
+          </div>
+
+          <div style="font-family:'Space Mono',monospace; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:#8A877E; margin-top:20px;">Pay with</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:9px; margin-top:9px;">
+            <button style="padding:13px 6px; border:1.5px solid #C8651F; background:#FBEEE3; border-radius:11px; cursor:pointer; font-size:12.5px; font-weight:600; color:#9A4E18;">Airtel Money</button>
+            <button style="padding:13px 6px; border:1px solid #E7E4DD; background:#fff; border-radius:11px; cursor:pointer; font-size:12.5px; font-weight:600; color:#3A382F;" style-hover="border-color:#C8651F;">MTN MoMo</button>
+            <button style="padding:13px 6px; border:1px solid #E7E4DD; background:#fff; border-radius:11px; cursor:pointer; font-size:12.5px; font-weight:600; color:#3A382F;" style-hover="border-color:#C8651F;">Card</button>
+          </div>
+
+          <button onClick="{{ confirmBooking }}" style="margin-top:20px; width:100%; padding:15px; border:none; border-radius:12px; background:#00A24A; color:#fff; font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:15.5px; cursor:pointer;" style-hover="background:#00B452;">Confirm & pay {{ bookingTruck.price }}</button>
+          <div style="text-align:center; font-size:11.5px; color:#8A877E; margin-top:10px;">🔒 Funds held in escrow until delivery is confirmed</div>
+        </div>
+      </sc-if>
+    </div>
+  </div>
+  </sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;defaultView&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;dashboard&quot;,&quot;post&quot;,&quot;find&quot;,&quot;tracking&quot;,&quot;bookings&quot;],&quot;default&quot;:&quot;dashboard&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;showVerifiedOnly&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;backloadDeals&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;}}">
+class Component extends DCLogic {
+  state = {
+    activeView: 'dashboard',
+    origin: 'Lusaka',
+    dest: 'Ndola',
+    cargo: 'Copper concentrate',
+    weight: '30',
+    truckType: 'Flatbed',
+    date: '2026-06-24',
+    bookingTruck: null,
+    confirmed: false,
+  };
+
+  componentDidMount() {
+    const dv = this.props.defaultView;
+    const valid = ['dashboard', 'post', 'find', 'tracking', 'bookings'];
+    if (dv && valid.includes(dv) && dv !== this.state.activeView) {
+      this.setState({ activeView: dv });
+    }
+  }
+
+  go(v) { return () => this.setState({ activeView: v, bookingTruck: null, confirmed: false }); }
+  set(k) { return (e) => this.setState({ [k]: e.target.value }); }
+
+  renderVals() {
+    const v = this.state.activeView;
+
+    const titles = {
+      dashboard: ['Dashboard', 'Welcome back, Chanda — here is your freight at a glance'],
+      post: ['Post a load', 'Describe your cargo and route to get matched with trucks'],
+      find: ['Find trucks', 'Lusaka → Ndola · 6 carriers ready to haul'],
+      tracking: ['Live tracking', 'Real-time GPS on your active shipments'],
+      bookings: ['Bookings', 'Your shipment and payment history'],
+    };
+
+    const trucksAll = [
+      { id: 't1', name: 'Mukuba Transport', initials: 'MT', type: 'Flatbed · 34t', rating: '5.0', trips: '302 trips', verified: true, isBackload: true, price: 'K7,900', was: 'K12,200', save: 'Save 35% · back-load', eta: 'Returning from Lusaka · pickup in 35 min' },
+      { id: 't2', name: 'Kanyama Haulage', initials: 'KH', type: 'Flatbed · 30t', rating: '4.9', trips: '214 trips', verified: true, isBackload: true, price: 'K8,400', was: 'K12,600', save: 'Save 33% · back-load', eta: 'Empty return · 12 km away' },
+      { id: 't3', name: 'Copperbelt Logistics', initials: 'CL', type: 'Curtain-side · 28t', rating: '4.8', trips: '156 trips', verified: true, isBackload: true, price: 'K9,100', was: 'K13,000', save: 'Save 30% · back-load', eta: 'Empty return · pickup today 16:00' },
+      { id: 't4', name: 'Zampost Freight', initials: 'ZF', type: 'Box body · 18t', rating: '4.7', trips: '98 trips', verified: true, isBackload: false, price: 'K11,800', was: '', save: '', eta: 'Available · pickup tomorrow 06:00' },
+      { id: 't5', name: 'Kafue Carriers', initials: 'KC', type: 'Refrigerated · 20t', rating: '4.8', trips: '140 trips', verified: true, isBackload: false, price: 'K14,500', was: '', save: '', eta: 'Available · pickup tomorrow 08:30' },
+      { id: 't6', name: 'Lusaka Movers Co-op', initials: 'LM', type: 'Tipper · 25t', rating: '4.6', trips: '61 trips', verified: false, isBackload: false, price: 'K10,900', was: '', save: '', eta: 'Available · pickup tomorrow 09:00' },
+    ];
+    const verifiedOnly = !!this.props.showVerifiedOnly;
+    const trucks = (verifiedOnly ? trucksAll.filter(t => t.verified) : trucksAll).map(t => ({
+      ...t,
+      borderColor: t.isBackload ? '#EBD3BD' : '#E7E4DD',
+      onBook: () => this.setState({ bookingTruck: t, confirmed: false }),
+    }));
+
+    const stats = [
+      { value: '3', label: 'Active shipments', sub: '2 in transit now', color: '#111113' },
+      { value: 'K142,300', label: 'Spend this month', sub: 'June 2026', color: '#111113' },
+      { value: 'K38,600', label: 'Saved via back-loads', sub: '27% vs standard rates', color: '#C8651F' },
+      { value: '1,240', label: 'Verified carriers', sub: 'across Zambia', color: '#00A24A' },
+    ];
+
+    const ship = {
+      cargo: '24t Cement', route: 'Lusaka → Kitwe', status: 'In transit', pctLabel: '62%',
+      eta: '2h 40m', carrier: 'Mukuba Transport', driver: 'Joseph Mwale',
+      truckLine: 'Flatbed 34t · BAC 4471', near: 'Near Kapiri Mposhi', dist: '198 of 318 km',
+    };
+
+    const greenDot = 'width:13px; height:13px; border-radius:50%; background:#00A24A; border:3px solid #D8EBDF;';
+    const liveDot = 'width:13px; height:13px; border-radius:50%; background:#C8651F; box-shadow:0 0 0 4px #FBEEE3;';
+    const pendDot = 'width:13px; height:13px; border-radius:50%; background:#fff; border:2px solid #D6D3CB;';
+    const solidLine = 'width:2px; flex:1; min-height:24px; background:#D8EBDF;';
+    const dashLine = 'width:2px; flex:1; min-height:24px; background:repeating-linear-gradient(#D6D3CB 0 4px,transparent 4px 8px);';
+    const shipSteps = [
+      { label: 'Load picked up', time: 'Today 08:12', dotStyle: greenDot, lineStyle: solidLine, labelColor: '#111113' },
+      { label: 'In transit', time: 'Live now · near Kapiri Mposhi', dotStyle: liveDot, lineStyle: dashLine, labelColor: '#111113' },
+      { label: 'Arriving Kitwe', time: 'Estimated ~13:50', dotStyle: pendDot, lineStyle: 'width:2px; height:0;', labelColor: '#9A968C' },
+    ];
+
+    const deals = [
+      { route: 'Ndola → Lusaka', sub: '34t flatbed · returning empty', price: 'K7,900', save: 'Save 35%' },
+      { route: 'Kitwe → Lusaka', sub: '28t curtain-side · returning', price: 'K8,600', save: 'Save 31%' },
+      { route: 'Livingstone → Lusaka', sub: '18t box body · returning', price: 'K6,400', save: 'Save 38%' },
+    ];
+
+    const statusPill = (s) => {
+      const map = {
+        'Delivered': 'background:#E4F5EC; color:#00853C;',
+        'In transit': 'background:#FBEEE3; color:#C8651F;',
+      };
+      return `display:inline-block; border-radius:99px; padding:4px 11px; font-size:12px; font-weight:600; ${map[s] || 'background:#F0EEE8; color:#6B6960;'}`;
+    };
+    const payStyle = (p) => `font-weight:600; font-size:13px; color:${p === 'Paid' ? '#00853C' : '#C8651F'};`;
+    const bookingsRaw = [
+      { date: 'Jun 18', route: 'Lusaka → Livingstone', cargo: 'Maize · 20t', carrier: 'Kanyama Haulage', amount: 'K9,800', status: 'Delivered', pay: 'Paid', backload: false },
+      { date: 'Jun 12', route: 'Ndola → Lusaka', cargo: 'Copper · 30t', carrier: 'Mukuba Transport', amount: 'K8,200', status: 'Delivered', pay: 'Paid', backload: true },
+      { date: 'Jun 05', route: 'Lusaka → Chipata', cargo: 'Fertilizer · 22t', carrier: 'Copperbelt Logistics', amount: 'K11,400', status: 'Delivered', pay: 'Paid', backload: false },
+      { date: 'May 28', route: 'Solwezi → Lusaka', cargo: 'General · 15t', carrier: 'Kafue Carriers', amount: 'K13,900', status: 'In transit', pay: 'Pending', backload: false },
+    ];
+    const bookings = bookingsRaw.map(b => ({ ...b, statusStyle: statusPill(b.status), payStyle: payStyle(b.pay) }));
+
+    const bt = this.state.bookingTruck;
+
+    return {
+      isDashboard: v === 'dashboard',
+      isPost: v === 'post',
+      isFind: v === 'find',
+      isTracking: v === 'tracking',
+      isBookings: v === 'bookings',
+      headerTitle: titles[v][0],
+      headerSub: titles[v][1],
+      goDashboard: this.go('dashboard'),
+      goPost: this.go('post'),
+      goFind: this.go('find'),
+      goTracking: this.go('tracking'),
+      goBookings: this.go('bookings'),
+
+      stats, ship, shipSteps, deals, bookings, trucks,
+      showDeals: this.props.backloadDeals !== false,
+      matchCount: `${trucks.length} trucks match your load`,
+
+      origin: this.state.origin, dest: this.state.dest, cargo: this.state.cargo,
+      weight: this.state.weight, truckType: this.state.truckType, date: this.state.date,
+      routeFrom: this.state.origin, routeTo: this.state.dest,
+      routeMeta: `320 km · ${this.state.weight}t ${this.state.cargo.toLowerCase()} · Pickup ${this.state.date}`,
+      estPrice: 'K7,900 – K14,500',
+      estMeta: 'Live quotes from 6 matching trucks · back-loads from K7,900',
+      onOrigin: this.set('origin'), onDest: this.set('dest'), onCargo: this.set('cargo'),
+      onWeight: this.set('weight'), onTruckType: this.set('truckType'), onDate: this.set('date'),
+      swap: () => this.setState(s => ({ origin: s.dest, dest: s.origin })),
+
+      isBooking: !!bt,
+      bookingTruck: bt || { name: '', initials: '', type: '', rating: '', price: '' },
+      confirmed: this.state.confirmed,
+      notConfirmed: !!bt && !this.state.confirmed,
+      modalRoute: `${this.state.origin} → ${this.state.dest}`,
+      confirmBooking: () => this.setState({ confirmed: true }),
+      closeBook: () => this.setState({ bookingTruck: null, confirmed: false, activeView: this.state.confirmed ? 'tracking' : this.state.activeView }),
+      stop: (e) => e.stopPropagation(),
+    };
+  }
+}
+</script>
+</body>
+</html>

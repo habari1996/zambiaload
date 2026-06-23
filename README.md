@@ -1,73 +1,43 @@
-# React + TypeScript + Vite
+# Zambian Loads
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Truck back-load management marketplace for Zambia — post a load, find a truck, and book carriers that are already heading your way empty (cheaper for shippers, extra earnings for drivers).
 
-Currently, two official plugins are available:
+**Live site:** https://habari1996.github.io/zambiaload/
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## What's here
 
-## React Compiler
+| Path | What it is |
+|------|------------|
+| `index.html` | The complete app, fully self-contained (fonts + runtime inlined). This is what GitHub Pages serves. |
+| `src/Zambian Loads.dc.html` | Editable source design. |
+| `src/support.js` | Runtime used by the source design. |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+To make changes, edit the files in `src/`, then re-bundle into a new `index.html`.
 
-## Expanding the ESLint configuration
+## Features
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+- **Dashboard** — active shipments, monthly spend, back-load savings, verified carriers
+- **Post a load** — cargo & route entry with live quote estimate
+- **Find trucks** — matched carriers with ratings, verification, and back-load discounts (shown first)
+- **Live tracking** — real-time map + delivery timeline
+- **Bookings** — shipment & payment history
+- **Booking & payment** — Airtel Money / MTN MoMo / card, funds held in escrow until delivery
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## Deploy (already configured once it's pushed)
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+1. Push this folder to the repo (see commands below).
+2. **Settings → Pages → Deploy from a branch → `master` / `root` → Save.**
+3. Live at https://habari1996.github.io/zambiaload/ within ~1 minute.
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Push from your machine
+
+```bash
+git init
+git add .
+git commit -m "Add Zambian Loads app"
+git branch -M master
+git remote add origin https://github.com/habari1996/zambiaload.git
+git push -u origin master
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+When prompted: username `habari1996`, password = your **Personal Access Token**.
